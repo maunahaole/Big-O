@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Interactive study guides for Big-O notation — built for beginners. The seven complexity classes, live charts, quizzes, and the exponential/logarithmic mirror.">
+<meta name="theme-color" content="#0d1322">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📈</text></svg>">
+<title>Big-O Field Guide</title>
+<style>
+  :root{
+    --ink:#0d1322; --panel:#141d33; --line:#26314f;
+    --text:#e9edf7; --muted:#8a97b6;
+    --ice:#49d2e6; --ice-hi:#8fe9f4;
+    --fire:#ff6a3d; --fire-hi:#ffb15a;
+    --gold:#d8b877;
+    --mono:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,monospace;
+    --sans:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0;background:var(--ink);
+    background-image:
+      linear-gradient(var(--line) 1px,transparent 1px),
+      linear-gradient(90deg,var(--line) 1px,transparent 1px);
+    background-size:34px 34px;background-position:center top;
+    color:var(--text);font-family:var(--sans);line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+    min-height:100vh;display:flex;align-items:center;
+  }
+  .wrap{max-width:760px;margin:0 auto;padding:clamp(28px,6vw,72px) clamp(16px,4vw,40px)}
+  .eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.32em;text-transform:uppercase;color:var(--muted);margin:0 0 18px;display:flex;align-items:center;gap:12px}
+  .eyebrow::after{content:"";flex:1;height:1px;background:var(--line)}
+  h1{font-size:clamp(34px,8vw,60px);line-height:1.05;margin:0 0 14px;font-weight:800;letter-spacing:-.02em}
+  h1 .o{color:var(--gold);font-family:var(--mono)}
+  .thesis{color:var(--muted);font-size:clamp(16px,2.4vw,19px);max-width:52ch;margin:0 0 34px}
+  .thesis b{color:var(--text)}
+  .cards{display:grid;gap:18px}
+  a.card{
+    display:block;background:var(--panel);border:1px solid var(--line);border-radius:16px;
+    padding:24px;position:relative;overflow:hidden;text-decoration:none;color:var(--text);
+    transition:border-color .15s;
+  }
+  a.card::before{content:"";position:absolute;inset:0 auto 0 0;width:4px}
+  a.card.gold::before{background:linear-gradient(var(--gold),#f0d9a8)}
+  a.card.duo::before{background:linear-gradient(var(--fire),var(--ice))}
+  a.card:hover,a.card:focus-visible{border-color:var(--gold);outline:none}
+  .tag{font-family:var(--mono);font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--gold)}
+  a.card.duo .tag{color:var(--ice)}
+  a.card h2{font-size:clamp(19px,3.5vw,24px);margin:8px 0 8px;font-weight:700}
+  a.card p{color:var(--muted);font-size:15px;margin:0}
+  a.card p b{color:var(--text)}
+  .go{font-family:var(--mono);font-size:12px;color:var(--gold);margin-top:12px;display:inline-block}
+  a.card.duo .go{color:var(--ice)}
+  footer{margin-top:34px;color:var(--muted);font-size:13px;font-family:var(--mono)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="eyebrow">Interactive study guides</p>
+  <h1>Big-<span class="o">O</span> Field Guide</h1>
+  <p class="thesis">Your code works fine on 10 items. <b>What happens at 10 million?</b> Two hands-on pages that answer that question from absolute zero — sliders, live charts, and a quiz. No experience needed.</p>
+  <div class="cards">
+    <a class="card gold" href="big-o-from-zero.html">
+      <span class="tag">Part 1 · start here</span>
+      <h2>Big-O, from zero</h2>
+      <p>What Big-O actually is, the <b>seven speeds</b> every algorithm runs at, how to calculate a label line by line, the three simplification rules — and a <b>10-snippet quiz</b> to prove it stuck.</p>
+      <span class="go">open the guide →</span>
+    </a>
+    <a class="card duo" href="exponential-vs-logarithmic-v3.html">
+      <span class="tag">Part 2 · the deep-dive</span>
+      <h2>Exponential vs. Logarithmic</h2>
+      <p>The two extremes of the chart are the <b>same rule read two ways</b>. Interactive clocks, deep-time milestone tables, and what a logarithm <b>actually is</b> — no calculator required.</p>
+      <span class="go">open the guide →</span>
+    </a>
+  </div>
+  <footer>self-contained · works offline · phone-friendly</footer>
+</div>
+</body>
+</html>

@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Big-O from zero, for beginners: the seven complexity classes, a live growth chart, line-by-line cost counting, and a ten-question quiz. A Code Platoon field guide.">
+<meta name="theme-color" content="#0d1322">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📈</text></svg>">
+<title>Big-O from Zero — a Code Platoon field guide</title>
+<style>
+  :root{
+    --ink:#0d1322;
+    --panel:#141d33;
+    --panel-2:#1a2542;
+    --codebg:#0a0f1d;
+    --line:#26314f;
+    --text:#e9edf7;
+    --muted:#8a97b6;
+    --exc:#4bbf6b;      /* excellent  */
+    --exc2:#5fb86b;
+    --good:#9bc846;     /* good       */
+    --fair:#e6c34a;     /* fair       */
+    --bad:#e8913d;      /* bad        */
+    --hor:#e0563d;      /* horrible   */
+    --hor2:#c73a2f;
+    --ice:#49d2e6;      /* logarithmic identity */
+    --ice-hi:#8fe9f4;
+    --fire:#ff6a3d;     /* exponential identity */
+    --fire-hi:#ffb15a;
+    --gold:#d8b877;     /* guide / neutral */
+    --mono:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,monospace;
+    --sans:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0;background:var(--ink);
+    background-image:
+      linear-gradient(var(--line) 1px,transparent 1px),
+      linear-gradient(90deg,var(--line) 1px,transparent 1px);
+    background-size:34px 34px;background-position:center top;
+    color:var(--text);font-family:var(--sans);line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:920px;margin:0 auto;padding:clamp(20px,5vw,64px) clamp(16px,4vw,40px) 80px}
+  a{color:var(--ice)}
+
+  .eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.32em;text-transform:uppercase;color:var(--muted);margin:0 0 18px;display:flex;align-items:center;gap:12px}
+  .eyebrow::after{content:"";flex:1;height:1px;background:var(--line)}
+  h1{font-size:clamp(36px,7vw,64px);line-height:1.04;margin:0 0 20px;font-weight:800;letter-spacing:-.02em}
+  h1 .o{color:var(--gold);font-family:var(--mono);font-weight:700}
+  .thesis{font-size:clamp(17px,2.4vw,21px);max-width:60ch;margin:0}
+  .thesis .q{color:var(--muted)}
+
+  section{margin-top:clamp(48px,8vw,84px)}
+  .step{font-family:var(--mono);font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--gold);margin:0 0 18px;display:flex;align-items:center;gap:12px}
+  .step::after{content:"";flex:1;height:1px;background:var(--line)}
+  h2{font-size:clamp(22px,4vw,31px);margin:0 0 14px;font-weight:700;letter-spacing:-.01em}
+  p{margin:0 0 14px}
+  .lead{color:var(--muted);max-width:66ch}
+  .lead b, p b{color:var(--text)}
+  .callout{border-left:3px solid var(--gold);background:var(--panel);border-radius:0 12px 12px 0;padding:14px 18px;margin:18px 0;color:var(--text);font-size:15px}
+  .callout .k{font-family:var(--mono);color:var(--gold);font-size:12px;letter-spacing:.14em;text-transform:uppercase;display:block;margin-bottom:4px}
+
+  /* code blocks */
+  .code{background:var(--codebg);border:1px solid var(--line);border-radius:10px;padding:14px 16px;font-family:var(--mono);font-size:13px;line-height:1.6;overflow-x:auto;margin:14px 0;white-space:pre}
+  .code .k{color:var(--ice)}
+  .code .c{color:var(--muted);font-style:italic}
+  .code .s{color:var(--gold)}
+  .code .f{color:var(--ice-hi)}
+
+  /* definition chips (step 1) */
+  .defs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-top:18px}
+  @media(max-width:680px){.defs{grid-template-columns:1fr}}
+  .def{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+  .def .t{font-family:var(--mono);font-weight:700;font-size:16px;margin:0 0 6px}
+  .def:nth-child(1) .t{color:var(--ice)}
+  .def:nth-child(2) .t{color:var(--gold)}
+  .def:nth-child(3) .t{color:var(--fire)}
+  .def p{color:var(--muted);font-size:14px;margin:0}
+  .def p b{color:var(--text)}
+
+  /* generic clock card */
+  .clock{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:24px;margin-top:20px}
+  .clock.calc{border-top:3px solid var(--gold)}
+  .clock.calc .ctitle{color:var(--gold)}
+  .clock.calc input[type=range]{accent-color:var(--gold)}
+  .clock.ice{border-top:3px solid var(--ice)}
+  .clock.ice .ctitle{color:var(--ice)}
+  .clock.ice input[type=range]{accent-color:var(--ice)}
+  .ctitle{font-family:var(--mono);font-size:12px;letter-spacing:.18em;text-transform:uppercase;margin:0 0 4px}
+  .clock .sub{color:var(--muted);font-size:14px;margin:0 0 18px}
+  .sliderrow{margin-top:20px}
+  .sliderrow label{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);display:block;margin-bottom:10px}
+  .sliderrow label b{color:var(--text);font-size:13px}
+  input[type=range]{width:100%;height:44px;background:transparent;cursor:pointer}
+  input[type=range]:focus-visible{outline:2px solid var(--gold);outline-offset:4px;border-radius:6px}
+  .ticks{display:flex;justify-content:space-between;font-family:var(--mono);font-size:10px;color:var(--muted);margin-top:6px}
+
+  /* the ladder (step 2) */
+  .ladder{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--panel-2)}
+  details.lrow{border-top:1px solid var(--line);border-left:3px solid var(--rc,transparent)}
+  details.lrow:first-child{border-top:none}
+  details.lrow summary{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:13px 16px;cursor:pointer;list-style:none}
+  details.lrow summary::-webkit-details-marker{display:none}
+  details.lrow summary:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
+  details.lrow summary::before{content:"▸";font-family:var(--mono);color:var(--muted);font-size:12px;transition:transform .15s}
+  details.lrow[open] summary::before{transform:rotate(90deg)}
+  .cls{font-family:var(--mono);font-weight:700;font-size:15px;min-width:104px}
+  .rate{font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;padding:2px 8px;border-radius:5px}
+  .r-exc{background:rgba(75,191,107,.15);color:#7fd89a}
+  .r-good{background:rgba(155,200,70,.15);color:#bcdd6e}
+  .r-fair{background:rgba(230,195,74,.15);color:#ecca57}
+  .r-bad{background:rgba(232,145,61,.15);color:#f0a15a}
+  .r-hor{background:rgba(224,86,61,.15);color:#f07a63}
+  .nick{color:var(--muted);font-size:13px;flex:1 1 150px}
+  .ops{font-family:var(--mono);font-size:14px;margin-left:auto;text-align:right;white-space:nowrap}
+  .ops small{display:block;font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+  .ops em{color:var(--fire);font-style:normal;display:block;font-size:10px}
+  .panel{padding:4px 18px 18px 33px}
+  .panel .why{color:var(--muted);font-size:14px;margin:10px 0 0}
+  .panel .why b{color:var(--text)}
+  .panel .code{margin:8px 0 0}
+
+  /* chart (step 3) */
+  .chartcard{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px 20px 24px;margin-top:20px}
+  .zonekey{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+  .zonekey span{font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;padding:4px 10px;border-radius:6px}
+  svg#bigochart{width:100%;height:auto;display:block;touch-action:pan-y}
+  svg#bigochart text{font-family:var(--mono)}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+  .chip{font-family:var(--mono);font-size:12px;border-radius:8px;padding:7px 10px;border:1px solid var(--line);background:var(--panel-2);color:var(--text);cursor:pointer;text-align:left}
+  .chip:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+  .chip .cv{display:block;font-size:11px;color:var(--muted);margin-top:2px}
+  .chip.on{border-color:var(--gold);background:rgba(216,184,119,.10)}
+  .chiphint{color:var(--muted);font-size:12px;font-family:var(--mono);margin-top:10px}
+  @media(max-width:480px){.chartcard{padding:14px 12px 18px}}
+
+  /* halving strip (step 4) */
+  .halving{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px}
+  .halving .pile{font-family:var(--mono);background:rgba(73,210,230,.12);border:1px solid rgba(73,210,230,.32);color:var(--ice-hi);padding:5px 11px;border-radius:8px;font-size:14px}
+  .halving .pile.end{background:rgba(216,184,119,.14);border-color:rgba(216,184,119,.4);color:var(--gold)}
+  .halving .arw{color:var(--muted);font-family:var(--mono);font-size:12px}
+  .halving .badge{font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--ice);background:rgba(73,210,230,.08);border:1px solid rgba(73,210,230,.25);padding:5px 10px;border-radius:8px;margin-left:auto}
+  .compare{margin-top:20px;color:var(--muted);font-size:15px;border-left:2px solid var(--gold);padding-left:16px}
+  .compare b.l{color:var(--ice)} .compare b.f{color:var(--fire)}
+
+  /* rules (step 5) */
+  .rules{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-top:20px}
+  @media(max-width:760px){.rules{grid-template-columns:1fr}}
+  .rule{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px}
+  .rule .n{font-family:var(--mono);color:var(--gold);font-size:12px;letter-spacing:.16em;text-transform:uppercase;display:block;margin-bottom:8px}
+  .rule h3{margin:0 0 10px;font-size:17px}
+  .rule p{color:var(--muted);font-size:14px;margin:0 0 10px}
+  .rule .math{font-family:var(--mono);font-size:13px;background:var(--codebg);border:1px solid var(--line);border-radius:8px;padding:8px 12px}
+  .rule .math b{color:var(--gold);font-weight:700}
+  .rule .math s{color:var(--muted)}
+
+  /* quiz (step 6) */
+  .quizcard{background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--ice);border-radius:16px;padding:24px;margin-top:20px}
+  .qhead{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin-bottom:6px}
+  .qhead .ctitle{color:var(--ice);margin:0}
+  .score{margin-left:auto;font-family:var(--mono);font-size:14px;color:var(--gold)}
+  .q{border-top:1px solid var(--line);padding:20px 0}
+  .q:first-of-type{border-top:none}
+  .qnum{font-family:var(--mono);font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
+  .q .code{margin-top:0}
+  .opts{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+  .opt{font-family:var(--mono);font-size:13px;padding:8px 16px;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--panel-2);color:var(--text);cursor:pointer}
+  .opt:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+  .opt:disabled{cursor:default;opacity:.55}
+  .opt.right{border-color:var(--exc);background:rgba(75,191,107,.14);color:#a8e6bb;opacity:1}
+  .opt.wrong{border-color:var(--hor);background:rgba(224,86,61,.12);color:#f2a396;opacity:1}
+  .fb{margin-top:12px;font-size:14px;display:none}
+  .fb.show{display:block}
+  .fb .tag{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;padding:2px 8px;border-radius:5px;margin-right:8px}
+  .fb.ok .tag{background:rgba(75,191,107,.15);color:#7fd89a}
+  .fb.no .tag{background:rgba(224,86,61,.15);color:#f07a63}
+  .fb .why{color:var(--muted)}
+  .fb .why b{color:var(--text)}
+  .resetrow{border-top:1px solid var(--line);padding-top:16px;text-align:right}
+  .reset{font-family:var(--mono);font-size:12px;letter-spacing:.1em;text-transform:uppercase;background:none;border:1px solid var(--line);color:var(--muted);padding:8px 14px;min-height:44px;border-radius:8px;cursor:pointer}
+  .reset:hover{color:var(--text);border-color:var(--gold)}
+  .reset:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+
+  /* payoff */
+  .cards{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:20px}
+  @media(max-width:680px){.cards{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:24px;position:relative;overflow:hidden}
+  .card::before{content:"";position:absolute;inset:0 auto 0 0;width:4px}
+  .card.fire::before{background:linear-gradient(var(--fire),var(--fire-hi))}
+  .card.ice::before{background:linear-gradient(var(--ice),var(--ice-hi))}
+  .card .tag{font-family:var(--mono);font-size:12px;letter-spacing:.18em;text-transform:uppercase}
+  .card.fire .tag{color:var(--fire)} .card.ice .tag{color:var(--ice)}
+  .card h3{font-size:20px;margin:8px 0 12px}
+  .card p{font-size:15px;margin:0 0 10px}
+  .card p.dim{color:var(--muted);font-size:14px}
+  .bignum{font-family:var(--mono);font-weight:700;font-size:clamp(26px,5vw,38px)}
+  .card.fire .bignum{color:var(--fire-hi)} .card.ice .bignum{color:var(--ice-hi)}
+  .mirrorline{margin-top:20px;text-align:center;color:var(--gold);font-size:16px;font-family:var(--mono)}
+
+  /* cheat sheet */
+  .cheat{background:linear-gradient(180deg,var(--panel-2),var(--panel));border:1px solid var(--line);border-radius:18px;padding:26px;margin-top:20px}
+  .cheat .cl{font-family:var(--mono);font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--gold);margin:0 0 16px}
+  .cheat .row{display:flex;gap:14px;align-items:baseline;padding:9px 0;border-top:1px solid var(--line)}
+  .cheat .row:first-of-type{border-top:none}
+  .cheat .k{font-family:var(--mono);font-size:13px;font-weight:700;min-width:104px}
+  .cheat .t{font-size:15px;color:var(--muted)}
+  .cheat .t b{color:var(--text)}
+  .cheat .divider{font-family:var(--mono);font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--gold);padding:14px 0 5px;border-top:1px solid var(--line);margin-top:8px}
+
+  /* step 5: tally + formal definition */
+  .tally{font-family:var(--mono);font-size:14px;background:var(--codebg);border:1px solid var(--line);border-left:3px solid var(--gold);border-radius:8px;padding:11px 14px;margin:14px 0;line-height:1.7}
+  .tally b{color:var(--gold)}
+  .tally s{color:var(--muted)}
+  details.formal{margin-top:20px;background:var(--panel);border:1px solid var(--line);border-radius:14px}
+  details.formal summary{cursor:pointer;list-style:none;padding:16px 20px;font-family:var(--mono);font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--gold)}
+  details.formal summary::-webkit-details-marker{display:none}
+  details.formal summary::before{content:"▸ ";color:var(--muted)}
+  details.formal[open] summary::before{content:"▾ "}
+  details.formal summary:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
+  details.formal .fbody{padding:0 20px 18px;color:var(--muted);font-size:15px}
+  details.formal .fbody b{color:var(--text)}
+  details.formal .fbody p{margin:0 0 12px}
+
+  footer{margin-top:60px;padding-top:20px;border-top:1px solid var(--line);color:var(--muted);font-size:13px;font-family:var(--mono)}
+
+  @media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <p class="eyebrow">Code Platoon · field guide</p>
+  <h1>Big-<span class="o">O</span>, from zero</h1>
+  <p class="thesis">Your function works fine on 10 items. <b>What happens at 10 million?</b> <span class="q">Big-O is how programmers answer that question before it happens — a label for how the work grows as the input grows.</span></p>
+
+  <!-- STEP 1 -->
+  <section>
+    <p class="step">Step 1 — count the work</p>
+    <h2>Two words: n, and operations</h2>
+    <p class="lead">Take the simplest search there is — scan a list until you find the thing:</p>
+    <div class="code"><span class="k">def</span> <span class="f">find</span>(items, target):        <span class="c"># the list has n things in it</span>
+    <span class="k">for</span> item <span class="k">in</span> items:        <span class="c"># each pass = one operation</span>
+        <span class="k">if</span> item == target:
+            <span class="k">return</span> <span class="k">True</span>
+    <span class="k">return</span> <span class="k">False</span></div>
+    <p class="lead">How many operations does it take? <b>It depends where the target is.</b> If it's the first item: 1 operation. If it's the last item, or not there at all: <b>n</b> operations — one for every element.</p>
+    <div class="defs">
+      <div class="def"><p class="t">n</p><p>How much stuff you have. <b>elements == n.</b> The size of the list, the string, the input.</p></div>
+      <div class="def"><p class="t">operation</p><p>One small step: a comparison, a lookup, a swap. <b>Count these</b>, not seconds — computers differ, the count doesn't.</p></div>
+      <div class="def"><p class="t">worst case</p><p>Big-O assumes the <b>worst possible scenario</b> — target in the last slot. Plan for the beating, enjoy the luck.</p></div>
+    </div>
+    <div class="callout"><span class="k">So the answer is</span>
+      This function is <b style="font-family:var(--mono)">O(n)</b> — say it "<i>oh of n</i>." The O stands for <b>Order</b>, as in order of magnitude: Big-O classifies growth, it doesn't run a stopwatch. Worst case here, the operations grow in step with the input: 10 items → ~10 ops, 10 million items → ~10 million ops. Every function you'll ever write gets a label like this — its <b>time complexity</b>. There are only about seven labels you need to know.
+    </div>
+  </section>
+
+  <!-- STEP 2 -->
+  <section>
+    <p class="step">Step 2 — the seven speeds</p>
+    <h2>Every algorithm lands in one of these</h2>
+    <p class="lead">Best to worst, each with code you've already written (or will by week's end). Drag <b>n</b>, watch the worst-case operation counts split apart — then tap a row to see the code that produces it.</p>
+    <div class="clock calc">
+      <p class="ctitle">Worst-case operations at n = <span id="nLadderVal">20</span></p>
+      <p class="sub">tap any row for the code behind it</p>
+      <div class="ladder" id="ladder">
+
+        <details class="lrow" style="--rc:#4bbf6b">
+          <summary><span class="cls" style="color:#7fd89a">O(1)</span><span class="rate r-exc">Excellent</span><span class="nick">constant — same steps, any size</span><span class="ops"><span id="ops-c1">1</span><small>ops</small></span></summary>
+          <div class="panel">
+            <div class="code"><span class="k">def</span> <span class="f">get_phone</span>(contacts, name):
+    <span class="k">return</span> contacts[name]     <span class="c"># one dict lookup — done</span></div>
+            <p class="why"><b>Why:</b> a dictionary jumps straight to the answer. 10 contacts or 10 million — still one step. Indexing a list (<span style="font-family:var(--mono)">items[0]</span>) works the same way. (One key is O(1); <i>walking every key</i> — <span style="font-family:var(--mono)">.keys()</span>, <span style="font-family:var(--mono)">.items()</span> — visits each once, so that's O(n).)</p>
+          </div>
+        </details>
+
+        <details class="lrow" style="--rc:#5fb86b">
+          <summary><span class="cls" style="color:#7fd89a">O(log n)</span><span class="rate r-exc">Excellent</span><span class="nick">logarithmic — halve it each step</span><span class="ops"><span id="ops-clog">5</span><small>ops</small></span></summary>
+          <div class="panel">
+            <div class="code"><span class="k">def</span> <span class="f">search</span>(sorted_items, target):
+    lo, hi = 0, <span class="f">len</span>(sorted_items) - 1
+    <span class="k">while</span> lo &lt;= hi:
+        mid = (lo + hi) // 2               <span class="c"># check the middle</span>
+        <span class="k">if</span> sorted_items[mid] == target: <span class="k">return</span> mid
+        <span class="k">if</span> sorted_items[mid] &lt; target: lo = mid + 1   <span class="c"># toss left half</span>
+        <span class="k">else</span>: hi = mid - 1                             <span class="c"># toss right half</span></div>
+            <p class="why"><b>Why:</b> binary search throws away half of what's left every loop. <b>Double the data → just one more step.</b> More on this magic in Step 4.</p>
+          </div>
+        </details>
+
+        <details class="lrow" style="--rc:#9bc846">
+          <summary><span class="cls" style="color:#bcdd6e">O(n)</span><span class="rate r-good">Good</span><span class="nick">linear — touch everything once</span><span class="ops"><span id="ops-cn">20</span><small>ops</small></span></summary>
+          <div class="panel">
+            <div class="code"><span class="k">def</span> <span class="f">find_max</span>(items):
+    best = items[0]
+    <span class="k">for</span> item <span class="k">in</span> items:        <span class="c"># one pass, one look each</span>
+        <span class="k">if</span> item &gt; best: best = item
+    <span class="k">return</span> best</div>
+            <p class="why"><b>Why:</b> one plain loop. n items, n looks. Honest work — most everyday code lives here.</p>
+          </div>
+        </details>
+
+        <details class="lrow" style="--rc:#e6c34a">
+          <summary><span class="cls" style="color:#ecca57">O(n log n)</span><span class="rate r-fair">Fair</span><span class="nick">linearithmic — the sorting zone</span><span class="ops"><span id="ops-cnln">87</span><small>ops</small></span></summary>
+          <div class="panel">
+            <div class="code"><span class="k">def</span> <span class="f">rank_scores</span>(scores):
+    <span class="k">return</span> <span class="f">sorted</span>(scores)      <span class="c"># merge-sort style under the hood</span></div>
+            <p class="why"><b>Why:</b> good sorting algorithms split the list in halves (that's the <b>log n</b>) and merge every item back at each level (that's the <b>n</b>). Whenever you call <span style="font-family:var(--mono)">sorted()</span> or <span style="font-family:var(--mono)">.sort()</span>, this is the price. <b>Heads-up:</b> the simple sorts you hand-write in class — insertion, selection, bubble — are a loop nested in a loop, so they're <b>O(n²)</b>, not n log n. This row is what the smart built-ins achieve.</p>
+          </div>
+        </details>
+
+        <details class="lrow" style="--rc:#e8913d">
+          <summary><span class="cls" style="color:#f0a15a">O(n²)</span><span class="rate r-bad">Bad</span><span class="nick">quadratic — everyone meets everyone</span><span class="ops"><span id="ops-csq">400</span><small>ops</small></span></summary>
+          <div class="panel">
+            <div class="code"><span class="k">def</span> <span class="f">has_duplicate</span>(items):
+    <span class="k">for</span> i <span class="k">in</span> <span class="f">range</span>(<span class="f">len</span>(items)):        <span class="c"># n passes…</span>
+        <span class="k">for</span> j <span class="k">in</span> <span class="f">range</span>(<span class="f">len</span>(items)):    <span class="c"># …each checking n items</span>
+            <span class="k">if</span> i != j <span class="k">and</span> items[i] == items[j]:
+                <span class="k">return</span> <span class="k">True</span>
+    <span class="k">return</span> <span class="k">False</span></div>
+            <p class="why"><b>Why:</b> a loop inside a loop. n × n = n². Fine at n = 100 (10,000 ops). At n = 1 million? A trillion ops. <b>Nested loops over the same collection are the classic tell.</b> Two <i>different</i> collections nested — n customers × m orders — get one letter each: <b>O(n·m)</b>.</p>
+          </div>
+        </details>
+
+        <details class="lrow" style="--rc:#e0563d">
+          <summary><span class="cls" style="color:#f07a63">O(2ⁿ)</span><span class="rate r-hor">Horrible</span><span class="nick">exponential — doubles per element</span><span class="ops"><span id="ops-cexp">1.05 × 10⁶</span><small>ops</small></span></summary>
+          <div class="panel">
+            <div class="code"><span class="k">def</span> <span class="f">fib</span>(n):
+    <span class="k">if</span> n &lt;= 1: <span class="k">return</span> n
+    <span class="k">return</span> <span class="f">fib</span>(n-1) + <span class="f">fib</span>(n-2)   <span class="c"># every call spawns two more</span></div>
+            <p class="why"><b>Why:</b> this is the <b>naive</b> (no-shortcuts) Fibonacci — each number is the sum of the two before it, and <span style="font-family:var(--mono)">fib</span> gets each one by <b>calling itself</b> twice (a function calling itself is called <b>recursion</b>). Each call branches into two more, so the call count roughly <b>doubles for every +1 of n</b>: adding <i>one element</i> doubles the total work. The escape: remember each result the first time you compute it instead of recomputing it — that one change collapses this to O(n).</p>
+          </div>
+        </details>
+
+        <details class="lrow" style="--rc:#c73a2f">
+          <summary><span class="cls" style="color:#f07a63">O(n!)</span><span class="rate r-hor">Horrible</span><span class="nick">factorial — every possible ordering</span><span class="ops"><span id="ops-cfact">2.43 × 10¹⁸</span><small>ops</small></span></summary>
+          <div class="panel">
+            <div class="code"><span class="k">from</span> itertools <span class="k">import</span> permutations
+
+<span class="k">def</span> <span class="f">best_route</span>(cities):
+    <span class="k">for</span> route <span class="k">in</span> <span class="f">permutations</span>(cities):  <span class="c"># every ordering of n cities</span>
+        <span class="f">score</span>(route)</div>
+            <p class="why"><b>Why:</b> trying every ordering of n things is n! (n × n−1 × n−2 × …). 10 cities = 3.6 million routes. 20 cities = more routes than seconds since the Big Bang. Brute force dies here.</p>
+          </div>
+        </details>
+
+      </div>
+      <div class="sliderrow">
+        <label for="nLadder">Input size — <b>n = <span id="nLadderVal2">20</span></b></label>
+        <input type="range" id="nLadder" min="1" max="100" step="1" value="20">
+        <div class="ticks"><span>1</span><span>25</span><span>50</span><span>75</span><span>100</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- STEP 3 -->
+  <section>
+    <p class="step">Step 3 — the chart from class</p>
+    <h2>Same picture your instructor drew — now live</h2>
+    <p class="lead">Elements (<b>n</b>) across the bottom, worst-case operations up the side. The colored zones are the verdicts. Notice the shape: the horrible curves don't drift off course — they <b>leave the chart almost immediately</b>, while O(1) and O(log n) never leave the floor.</p>
+    <div class="chartcard">
+      <div class="zonekey">
+        <span class="r-hor">Horrible</span><span class="r-bad">Bad</span><span class="r-fair">Fair</span><span class="r-good">Good</span><span class="r-exc">Excellent</span>
+      </div>
+      <svg id="bigochart" viewBox="0 0 100 64" role="img" aria-label="Big-O complexity chart: operations versus number of elements, with colored zones from excellent at the bottom to horrible at the top, and curves for O(1), O(log n), O(n), O(n log n), O(n squared), O(2 to the n), and O(n factorial).">
+        <g id="gZones"></g>
+        <g id="gAxes"></g>
+        <g id="gCurves"></g>
+        <g id="gScrub"></g>
+        <g id="gDots"></g>
+        <g id="gLabels"></g>
+      </svg>
+      <div class="sliderrow">
+        <label for="nChart">Scrub across the chart — <b>n = <span id="nChartVal">30</span></b></label>
+        <input type="range" id="nChart" min="1" max="100" step="1" value="30">
+        <div class="ticks"><span>1</span><span>25</span><span>50</span><span>75</span><span>100</span></div>
+      </div>
+      <div class="chips" id="chartChips"></div>
+      <p class="chiphint">tap a chip to spotlight its curve · values are worst-case ops at the scrubbed n</p>
+    </div>
+  </section>
+
+  <!-- STEP 4 -->
+  <section>
+    <p class="step">Step 4 — why halving is magic</p>
+    <h2>O(log n): pay one step, lose half the problem</h2>
+    <p class="lead">Binary search on a sorted list: each look throws away half of what's left. So the cost isn't n — it's <b>how many times n can be cut in half before hitting 1</b>. That count is log₂ n, and it stays tiny even when n gets absurd.</p>
+    <div class="clock ice">
+      <p class="ctitle">Binary search — ÷2 each iteration</p>
+      <p class="sub" id="halveSub"></p>
+      <div class="halving" id="halveStrip"></div>
+      <div class="sliderrow">
+        <label for="halveSlider">List size — <b>n = <span id="halveN"></span></b></label>
+        <input type="range" id="halveSlider" min="1" max="30" step="1" value="20">
+        <div class="ticks"><span>2</span><span>~1K</span><span>~1M</span><span>~1B</span></div>
+      </div>
+      <p class="compare" id="halveCmp"></p>
+    </div>
+    <div class="callout"><span class="k">Side note your instructor will appreciate</span>
+      log₂, log₁₀ — Big-O doesn't care. Different log bases differ only by a constant multiplier, and Big-O ignores constants (that's Rule 1, Step 6). So we just write <b style="font-family:var(--mono)">O(log n)</b>, no base.
+    </div>
+  </section>
+
+  <!-- STEP 5 — calculate -->
+  <section>
+    <p class="step">Step 5 — calculate it yourself</p>
+    <h2>Price every line, then keep the biggest bill</h2>
+    <p class="lead">Pattern-matching gets you far. Here's the method that always works: give each line a cost, multiply by how many times it runs, add it all up, then simplify. Watch it on a classic:</p>
+    <div class="code"><span class="k">def</span> <span class="f">count_wins</span>(scores):
+    total = 0                  <span class="c"># 1 — runs once</span>
+    <span class="k">for</span> s <span class="k">in</span> scores:         <span class="c"># n — one pass per item</span>
+        <span class="k">if</span> s &gt; 50:             <span class="c"># n — one check per pass</span>
+            total += 1         <span class="c"># n — at worst, every time</span>
+    <span class="k">return</span> total               <span class="c"># 1 — runs once</span></div>
+    <div class="tally">total cost = 1 + n + n + n + 1 = <b>3n + 2</b> &nbsp;→&nbsp; keep the biggest term: 3n <s>+ 2</s> &nbsp;→&nbsp; drop the multiplier: <s>3</s>n &nbsp;→&nbsp; <b>O(n)</b></div>
+    <p class="lead">Those two simplifying moves are Rules 1 and 2, formalized in the next step. For combining pieces of code, there are only two structures to know:</p>
+    <div class="callout"><span class="k">Sequence adds · nesting multiplies</span>
+      Two loops <b>back-to-back</b>: n + n = 2n → O(n). A loop <b>inside</b> a loop: n × n → O(n²). A halving loop inside a full loop: n × log n → O(n log n). And nesting only multiplies by what the inner loop <i>actually depends on</i> — an inner loop that always runs exactly 3 times multiplies by a constant 3, not by n, so the whole thing stays <b>O(n)</b>. When parts run in sequence, the worst part sets the final label.
+    </div>
+    <div class="callout"><span class="k">Same trick for memory</span>
+      Big-O prices storage the same way — <b>space complexity</b>. Count the extra memory instead of the steps: <span style="font-family:var(--mono)">sorted(items)</span> builds a whole new list → O(n) space; binary search tracks just lo, hi, mid → O(1) space.
+    </div>
+  </section>
+
+  <!-- STEP 6 — rules -->
+  <section>
+    <p class="step">Step 6 — the three simplification rules</p>
+    <h2>Why O(2n) is "just" O(n)</h2>
+    <p class="lead">Big-O describes the <b>shape</b> of growth at huge n — not the exact step count. Three rules follow, and they answer the questions everyone asks in week one:</p>
+    <div class="rules">
+      <div class="rule">
+        <span class="n">Rule 1</span>
+        <h3>Drop the constants</h3>
+        <p>Looping over the list twice is 2n steps. Twice the work, sure — but the same <i>shape</i>. Double the input still doubles the time.</p>
+        <div class="math">O(<s>2</s>n) → <b>O(n)</b></div>
+      </div>
+      <div class="rule">
+        <span class="n">Rule 2</span>
+        <h3>Keep only the biggest term</h3>
+        <p>Sort, then loop: n log n + n steps. At n = 1,000,000 the sort is ~20 million ops and the loop adds 1 million — a rounding error that only shrinks as n grows.</p>
+        <div class="math">O(n log n <s>+ n</s>) → <b>O(n log n)</b></div>
+      </div>
+      <div class="rule">
+        <span class="n">Rule 3</span>
+        <h3>Assume the worst case</h3>
+        <p>Linear search might get lucky at slot 1. Big-O plans for slot n. The lucky day takes care of itself; the label is for the bad one.</p>
+        <div class="math">best 1 · worst n → <b>O(n)</b></div>
+      </div>
+    </div>
+    <details class="formal">
+      <summary>The formal definition — open when you're ready for the math</summary>
+      <div class="fbody">
+        <p><b>f(n) is O(g(n))</b> if you can pick a constant multiplier <b>M</b> and a starting point <b>n₀</b> so that <span style="font-family:var(--mono)">f(n) ≤ M · g(n)</span> for every n ≥ n₀. Here <b>f</b> is your code's true cost, <b>g</b> is the label you're claiming, and the claim is geometric: past your chosen starting point, <b>M·g's curve stays on top of f's forever — they never cross again</b>. That's what "g bounds f" means.</p>
+        <p>This is why the rules are theorems, not conventions. Constants vanish because they hide inside M: to prove 3n + 2 is O(n), pick M = 4 and n₀ = 2 — from there, 3n + 2 ≤ 4n holds forever. But no constant can rescue a smaller class: even 1,000,000 × log₂ n gets overtaken by plain n before n reaches 25 million. Crossed once → the bound is dead → the claim fails.</p>
+        <p>One honest nuance: Big-O is an <b>upper bound</b>, so technically an O(n) function is also O(n²) — true, but useless, like calling a 10-minute task "doable within a decade." Convention: always give the <b>tightest</b> label. (The symbol for "exactly this growth" is Θ, theta — you'll meet it later.)</p>
+      </div>
+    </details>
+  </section>
+
+  <!-- STEP 7 -->
+  <section>
+    <p class="step">Step 7 — prove it to yourself</p>
+    <h2>Guess the Big-O</h2>
+    <p class="lead">Ten snippets, straight from the patterns above — including the exact traps the <a href="https://github.com/Code-Platoon-Assignments/algo-big-o-i" target="_blank" rel="noopener">algo-big-o-i</a> assignment sets. Call the label before you tap.</p>
+    <div class="quizcard">
+      <div class="qhead">
+        <p class="ctitle">Snippet quiz</p>
+        <span class="score" id="quizScore">0 / 10</span>
+      </div>
+      <div id="quiz" aria-live="polite"></div>
+      <div class="resetrow"><button class="reset" id="quizReset" type="button">Reset quiz</button></div>
+    </div>
+    <div class="callout"><span class="k">Working <a href="https://github.com/Code-Platoon-Assignments/algo-big-o-i" target="_blank" rel="noopener">algo-big-o-i</a>?</span>
+      Every snippet in the assignment is a pattern from this page. Back-to-back loops over the same list → <b>sequence adds, Rule 1 cleans up</b>. A fixed-count inner loop like <span style="font-family:var(--mono)">range(3)</span> → <b>a constant, so still O(n)</b>. Nested loops over one list — including hand-written insertion and selection sort — → <b>O(n²)</b>, even when the inner loop shrinks. Loops over two <i>different</i> collections → one letter each: <b>O(n·m)</b>. Pattern-match first, then check yourself against the repo's answers.
+    </div>
+  </section>
+
+  <!-- PAYOFF -->
+  <section>
+    <p class="step">The payoff — how big is big?</p>
+    <h2>One number, both directions: 266</h2>
+    <div class="cards">
+      <div class="card fire">
+        <span class="tag">Exponential · O(2ⁿ)</span>
+        <h3>Doubling detonates.</h3>
+        <p>At n = <span class="bignum">266</span>, an O(2ⁿ) algorithm needs more operations than there are <b>atoms in the observable universe</b> (~10⁸⁰).</p>
+        <p class="dim">Not "slow." Not "needs a better computer." Physically impossible. That's why the red zone on the chart starts at the y-axis.</p>
+      </div>
+      <div class="card ice">
+        <span class="tag">Logarithmic · O(log n)</span>
+        <h3>Halving conquers.</h3>
+        <p>Give binary search a sorted list with <b>one entry per atom in the universe</b> — it finds any item in about <span class="bignum">266</span> steps.</p>
+        <p class="dim">A number too big to store, searched in fewer steps than there are days in a year.</p>
+      </div>
+    </div>
+    <p class="mirrorline">Same number both ways — because log is exponential run backwards.</p>
+    <p class="lead" style="margin-top:14px">That mirror is a whole story of its own — deep-time examples, interactive clocks, the works. It lives in the companion page: <a href="exponential-vs-logarithmic-v3.html">Exponential vs. Logarithmic — one rule, read two ways</a>.</p>
+  </section>
+
+  <!-- CHEAT SHEET -->
+  <section>
+    <div class="cheat">
+      <p class="cl">Keep this card</p>
+      <div class="row"><span class="k" style="color:var(--gold)">Big-O</span><span class="t"><b>How the worst-case operation count grows as n grows.</b> Shape, not speedometer.</span></div>
+      <div class="divider">The seven speeds</div>
+      <div class="row"><span class="k" style="color:#7fd89a">O(1)</span><span class="t">constant — <b>same steps, any size</b> · dict lookup</span></div>
+      <div class="row"><span class="k" style="color:#7fd89a">O(log n)</span><span class="t">logarithmic — <b>halve it each step</b> · binary search</span></div>
+      <div class="row"><span class="k" style="color:#bcdd6e">O(n)</span><span class="t">linear — <b>touch everything once</b> · one loop</span></div>
+      <div class="row"><span class="k" style="color:#ecca57">O(n log n)</span><span class="t">linearithmic — <b>the sorting zone</b> · sorted()</span></div>
+      <div class="row"><span class="k" style="color:#f0a15a">O(n²)</span><span class="t">quadratic — <b>everyone meets everyone</b> · nested loops</span></div>
+      <div class="row"><span class="k" style="color:#f07a63">O(2ⁿ)</span><span class="t">exponential — <b>doubles per element</b> · naive fib</span></div>
+      <div class="row"><span class="k" style="color:#f07a63">O(n!)</span><span class="t">factorial — <b>every ordering</b> · brute-force routes</span></div>
+      <div class="divider">The three rules</div>
+      <div class="row"><span class="k" style="color:var(--gold)">Rule 1</span><span class="t">drop constants — O(2n) → <b>O(n)</b></span></div>
+      <div class="row"><span class="k" style="color:var(--gold)">Rule 2</span><span class="t">keep the biggest term — O(n log n + n) → <b>O(n log n)</b></span></div>
+      <div class="row"><span class="k" style="color:var(--gold)">Rule 3</span><span class="t">label the <b>worst case</b>, always</span></div>
+      <div class="divider">One to remember</div>
+      <div class="row"><span class="k" style="color:var(--ice)">266</span><span class="t">doublings to out-count the universe's atoms — and halvings to search them. <b>Log is exponential in reverse.</b></span></div>
+    </div>
+  </section>
+
+  <footer>Big-O from zero · Code Platoon field guide · companion: <a href="exponential-vs-logarithmic-v3.html">Exponential vs. Logarithmic</a><br>leans on Justin Abrahms' three-part series — <a href="https://justin.abrah.ms/blog/2013-07-23-big-o-notation-explained.html" target="_blank" rel="noopener">Big-O explained</a> · <a href="https://justin.abrah.ms/blog/2013-10-14-how-to-calculate-big-o.html" target="_blank" rel="noopener">how to calculate it</a> · <a href="https://justin.abrah.ms/blog/2018-04-17-understanding-big-o-formal-definition.html" target="_blank" rel="noopener">the formal definition</a> · practice: <a href="https://github.com/Code-Platoon-Assignments/algo-big-o-i" target="_blank" rel="noopener">algo-big-o-i</a></footer>
+</div>
+
+<script>
+(function(){
+  // ---------- shared formatting ----------
+  function sup(n){
+    var m={'-':'⁻','0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹'};
+    return String(n).split('').map(function(c){return m[c]||c;}).join('');
+  }
+  function fmtOps(x){
+    if(!isFinite(x)) return "beyond counting";
+    if(x < 1e6) return Math.round(x).toLocaleString('en-US');
+    var e = Math.floor(Math.log10(x));
+    return (x/Math.pow(10,e)).toFixed(2) + " × 10" + sup(e);
+  }
+  function shortN(n){
+    if(n < 1000) return n.toLocaleString('en-US');
+    if(n < 1e6)  return (n/1e3).toFixed(n<1e4?1:0) + " thousand";
+    if(n < 1e9)  return (n/1e6).toFixed(n<1e7?1:0) + " million";
+    return (n/1e9).toFixed(n<1e10?1:0) + " billion";
+  }
+  function fact(n){ var f=1; for(var i=2;i<=n;i++){ f*=i; if(!isFinite(f)) return Infinity; } return f; }
+  var ATOMS = 1e80;
+
+  // ---------- the seven classes (single source of truth) ----------
+  var CLASSES = [
+    {key:"c1",   name:"O(1)",      col:"#4bbf6b", ops:function(n){return 1;},                                   plot:function(n){return 1;}},
+    {key:"clog", name:"O(log n)",  col:"#5fb86b", ops:function(n){return Math.max(1,Math.ceil(Math.log2(n)));}, plot:function(n){return Math.log2(n);}},
+    {key:"cn",   name:"O(n)",      col:"#9bc846", ops:function(n){return n;},                                   plot:function(n){return n;}},
+    {key:"cnln", name:"O(n log n)",col:"#e6c34a", ops:function(n){return Math.ceil(n*Math.max(1,Math.log2(n)));},plot:function(n){return n<=1?0:n*Math.log2(n);}},
+    {key:"csq",  name:"O(n²)",     col:"#e8913d", ops:function(n){return n*n;},                                 plot:function(n){return n*n;}},
+    {key:"cexp", name:"O(2ⁿ)",     col:"#e0563d", ops:function(n){return Math.pow(2,n);},                       plot:function(n){return Math.pow(2,n);}},
+    {key:"cfact",name:"O(n!)",     col:"#c73a2f", ops:function(n){return fact(n);},                             plot:null}
+  ];
+
+  // ---------- STEP 2: ladder ----------
+  function ladderUpdate(n){
+    n = +n;
+    document.getElementById('nLadderVal').textContent = n;
+    document.getElementById('nLadderVal2').textContent = n;
+    CLASSES.forEach(function(cl){
+      var el = document.getElementById('ops-'+cl.key);
+      if(!el) return;
+      var v = cl.ops(n);
+      var txt = fmtOps(v);
+      el.textContent = txt;
+      var host = el.parentElement;
+      var note = host.querySelector('em');
+      if(isFinite(v) && v > ATOMS){
+        if(!note){ note = document.createElement('em'); host.appendChild(note); }
+        note.textContent = "> atoms in the universe";
+      } else if(note){ host.removeChild(note); }
+    });
+  }
+  var nl = document.getElementById('nLadder');
+  nl.addEventListener('input', function(){ ladderUpdate(this.value); });
+  ladderUpdate(nl.value);
+
+  // ---------- STEP 3: chart ----------
+  var X0=7, X1=97, Y0=58, Y1=6, SVGNS="http://www.w3.org/2000/svg";
+  function fx(n){ return X0 + (n/100)*(X1-X0); }
+  function fy(o){ return Y0 - (o/100)*(Y0-Y1); }
+  function el(tag, attrs){
+    var e=document.createElementNS(SVGNS,tag);
+    for(var k in attrs) e.setAttribute(k,attrs[k]);
+    return e;
+  }
+  function ptsToPath(pts, close){
+    var d="M"+fx(pts[0].n).toFixed(2)+","+fy(pts[0].o).toFixed(2);
+    for(var i=1;i<pts.length;i++) d+="L"+fx(pts[i].n).toFixed(2)+","+fy(pts[i].o).toFixed(2);
+    return close? d+"Z" : d;
+  }
+  // visible curve: stop at ops=100 with interpolated crossing
+  function curvePts(f, step){
+    step = step||0.5; var pts=[], prev=null;
+    for(var n=1;n<=100.0001;n+=step){
+      var o=f(n);
+      if(o>100){ if(prev){var t=(100-prev.o)/(o-prev.o); pts.push({n:prev.n+t*(n-prev.n),o:100});} return pts; }
+      pts.push({n:n,o:o}); prev={n:n,o:o};
+    }
+    return pts;
+  }
+  function factPts(){
+    var f=[null,1,2,6,24,120], pts=[], prev=null;
+    for(var n=1;n<=6;n++){ var o=f[n];
+      if(o>100){ var t=(100-prev.o)/(o-prev.o); pts.push({n:prev.n+t,o:100}); return pts; }
+      pts.push({n:n,o:o}); prev={n:n,o:o}; }
+    return pts;
+  }
+  // zones: clamped fill between boundaries
+  function clamped(f){ var p=[]; for(var n=1;n<=100.0001;n+=0.5){ p.push({n:n,o:Math.min(f(n),100)}); } return p; }
+  function zonePath(lowF,highF){
+    var L=clamped(lowF), H=clamped(highF);
+    var d="M"+fx(L[0].n).toFixed(2)+","+fy(L[0].o).toFixed(2);
+    L.slice(1).forEach(function(p){ d+="L"+fx(p.n).toFixed(2)+","+fy(p.o).toFixed(2); });
+    for(var i=H.length-1;i>=0;i--){ d+="L"+fx(H[i].n).toFixed(2)+","+fy(H[i].o).toFixed(2); }
+    return d+"Z";
+  }
+  var Fzero=function(){return 0;}, Ftop=function(){return 100;};
+  var byKey={}; CLASSES.forEach(function(c){ byKey[c.key]=c; });
+  var zones=[
+    {lo:Fzero,               hi:byKey.clog.plot, fill:"rgba(75,191,107,.20)"},
+    {lo:byKey.clog.plot,     hi:byKey.cn.plot,   fill:"rgba(155,200,70,.16)"},
+    {lo:byKey.cn.plot,       hi:byKey.cnln.plot, fill:"rgba(230,195,74,.14)"},
+    {lo:byKey.cnln.plot,     hi:byKey.csq.plot,  fill:"rgba(232,145,61,.14)"},
+    {lo:byKey.csq.plot,      hi:Ftop,            fill:"rgba(224,86,61,.16)"}
+  ];
+  var gZ=document.getElementById('gZones');
+  zones.forEach(function(z){ gZ.appendChild(el('path',{d:zonePath(z.lo,z.hi),fill:z.fill,stroke:"none"})); });
+  // axes
+  var gA=document.getElementById('gAxes');
+  gA.appendChild(el('line',{x1:X0,y1:Y1-1,x2:X0,y2:Y0,stroke:"#26314f","stroke-width":0.4}));
+  gA.appendChild(el('line',{x1:X0,y1:Y0,x2:X1+1,y2:Y0,stroke:"#26314f","stroke-width":0.4}));
+  var axX=el('text',{x:(X0+X1)/2,y:62.5,"text-anchor":"middle",fill:"#8a97b6","font-size":"4"}); axX.textContent="Elements (n) →"; gA.appendChild(axX);
+  var axY=el('text',{x:3.4,y:(Y0+Y1)/2,fill:"#8a97b6","font-size":"4","text-anchor":"middle",transform:"rotate(-90 3.4 "+((Y0+Y1)/2)+")"}); axY.textContent="Operations →"; gA.appendChild(axY);
+  // curves + labels
+  var gC=document.getElementById('gCurves'), gL=document.getElementById('gLabels');
+  var curveEls={}, clippedRow=0;
+  CLASSES.forEach(function(cl){
+    var pts = (cl.key==="cfact") ? factPts() : curvePts(cl.plot);
+    var p = el('path',{d:ptsToPath(pts,false),fill:"none",stroke:cl.col,"stroke-width":0.9,"stroke-linecap":"round","stroke-linejoin":"round"});
+    gC.appendChild(p); curveEls[cl.key]=p;
+    var last = pts[pts.length-1], t;
+    if(cl.key==="cn"){ // O(n) ends exactly at the top corner — label it along the curve, before the clipped test can steal it
+      t = el('text',{x:fx(84),y:fy(84)-2.2,fill:cl.col,"font-size":"4","font-weight":"700","text-anchor":"end"});
+    } else if(last.o >= 99.5){ // clipped at top: stagger labels over 3 rows so none collide
+      t = el('text',{x:fx(last.n)+0.8,y:[3.4,7.2,11.0][clippedRow%3],fill:cl.col,"font-size":"4","font-weight":"700"});
+      clippedRow++;
+    } else if(cl.key==="clog"){
+      t = el('text',{x:X1-1,y:fy(Math.log2(97))-1.8,fill:cl.col,"font-size":"4","font-weight":"700","text-anchor":"end"});
+    } else { // c1
+      t = el('text',{x:X1-1,y:fy(1)+3.2,fill:cl.col,"font-size":"4","font-weight":"700","text-anchor":"end"});
+    }
+    t.textContent = cl.name; gL.appendChild(t);
+  });
+  // scrub line + dots + chips
+  var gS=document.getElementById('gScrub'), gD=document.getElementById('gDots');
+  var scrub=el('line',{x1:fx(30),y1:Y1,x2:fx(30),y2:Y0,stroke:"#d8b877","stroke-width":0.4,"stroke-dasharray":"1.4 1.4"});
+  gS.appendChild(scrub);
+  var dots={};
+  CLASSES.forEach(function(cl){
+    var d=el('circle',{cx:0,cy:0,r:1.1,fill:cl.col,stroke:"#0d1322","stroke-width":0.35});
+    d.style.display="none"; gD.appendChild(d); dots[cl.key]=d;
+  });
+  var chipsBox=document.getElementById('chartChips'), chipEls={}, spotlight=null;
+  CLASSES.forEach(function(cl){
+    var b=document.createElement('button');
+    b.type="button"; b.className="chip"; b.style.borderLeft="3px solid "+cl.col;
+    b.innerHTML='<span style="color:'+cl.col+';font-weight:700">'+cl.name+'</span><span class="cv" id="chip-'+cl.key+'"></span>';
+    b.addEventListener('click',function(){
+      spotlight = (spotlight===cl.key)? null : cl.key;
+      CLASSES.forEach(function(c2){
+        curveEls[c2.key].style.opacity = (!spotlight || spotlight===c2.key)? 1 : 0.14;
+        dots[c2.key].style.opacity = (!spotlight || spotlight===c2.key)? 1 : 0.14;
+        chipEls[c2.key].classList.toggle('on', spotlight===c2.key);
+      });
+    });
+    chipsBox.appendChild(b); chipEls[cl.key]=b;
+  });
+  function factOpsSafe(n){ return fact(n); }
+  function chartUpdate(n){
+    n=+n;
+    document.getElementById('nChartVal').textContent=n;
+    scrub.setAttribute('x1',fx(n)); scrub.setAttribute('x2',fx(n));
+    CLASSES.forEach(function(cl){
+      var vPlot = (cl.key==="cfact")? factOpsSafe(n) : cl.plot(n);
+      var d=dots[cl.key];
+      if(vPlot<=100){ d.style.display=""; d.setAttribute('cx',fx(n)); d.setAttribute('cy',fy(vPlot)); }
+      else d.style.display="none";
+      var ops = cl.ops(n);
+      var extra = (isFinite(ops)&&ops>ATOMS)? " · > atoms in universe" : (vPlot>100? " · off the chart":"");
+      document.getElementById('chip-'+cl.key).textContent = fmtOps(ops)+" ops"+extra;
+    });
+  }
+  var nc=document.getElementById('nChart');
+  nc.addEventListener('input',function(){ chartUpdate(this.value); });
+  chartUpdate(nc.value);
+
+  // ---------- STEP 4: halving ----------
+  function halveUpdate(k){
+    k=+k;
+    var n=Math.pow(2,k);
+    document.getElementById('halveN').textContent = shortN(n)+" ("+n.toLocaleString('en-US')+")";
+    document.getElementById('halveSub').textContent = shortN(n)+" items → about "+k+" step"+(k===1?"":"s")+" to pinpoint any one";
+    var strip=document.getElementById('halveStrip'); strip.innerHTML="";
+    function chip(txt,end){ var s=document.createElement('span'); s.className='pile'+(end?' end':''); s.textContent=txt; return s; }
+    function arrow(){ var a=document.createElement('span'); a.className='arw'; a.textContent='÷2 →'; return a; }
+    var seq=[];
+    if(k<=6){ for(var v=n; v>=1; v=Math.floor(v/2)) seq.push(v); if(seq[seq.length-1]!==1) seq.push(1); }
+    else { seq=[n, n/2, n/4, '…', 2, 1]; }
+    seq.forEach(function(v,i){
+      if(i>0) strip.appendChild(arrow());
+      if(v==='…'){ var d=document.createElement('span'); d.className='arw'; d.textContent='…'; strip.appendChild(d); }
+      else strip.appendChild(chip((typeof v==='number'? Math.round(v).toLocaleString('en-US'):v), v===1));
+    });
+    var stepWord=' step'+(k===1?'':'s');
+    var b=document.createElement('span'); b.className='badge'; b.textContent='= '+k+stepWord; strip.appendChild(b);
+    document.getElementById('halveCmp').innerHTML =
+      shortN(n)+' items → about <b class="l">'+k+'</b>'+stepWord+' for binary search. A plain <b class="f">O(n)</b> scan could need up to <b class="f">'+shortN(n)+'</b>. Double the list → the scan doubles, the search adds <b class="l">one</b>.';
+  }
+  var hs=document.getElementById('halveSlider');
+  hs.addEventListener('input',function(){ halveUpdate(this.value); });
+  halveUpdate(hs.value);
+
+  // ---------- STEP 6: quiz ----------
+  var QUIZ=[
+    {code:'<span class="k">def</span> <span class="f">last_item</span>(items):\n    <span class="k">return</span> items[-1]',
+     opts:["O(1)","O(log n)","O(n)","O(n²)"], ans:0,
+     why:'Indexing jumps straight to the slot — <b>one step, any size</b>. No scan happens.'},
+    {code:'<span class="k">def</span> <span class="f">shout_all</span>(names):\n    <span class="k">for</span> name <span class="k">in</span> names:\n        <span class="f">print</span>(name.upper())',
+     opts:["O(1)","O(log n)","O(n)","O(n log n)"], ans:2,
+     why:'One plain loop touches each of the n names exactly once — <b>linear</b>.'},
+    {code:'<span class="k">def</span> <span class="f">all_pairs</span>(items):\n    <span class="k">for</span> a <span class="k">in</span> items:\n        <span class="k">for</span> b <span class="k">in</span> items:\n            <span class="f">compare</span>(a, b)',
+     opts:["O(n)","O(n log n)","O(n²)","O(2ⁿ)"], ans:2,
+     why:'A loop inside a loop: n passes × n checks each = <b>n²</b>. Nested loops are the tell.'},
+    {code:'<span class="k">while</span> lo &lt;= hi:\n    mid = (lo + hi) // 2\n    <span class="c"># …keep one half, toss the other…</span>',
+     opts:["O(1)","O(log n)","O(n)","O(n log n)"], ans:1,
+     why:'Each pass <b>halves</b> what remains — the halving pattern is <b>O(log n)</b>.'},
+    {code:'<span class="k">def</span> <span class="f">top_score</span>(scores):\n    ordered = <span class="f">sorted</span>(scores)   <span class="c"># n log n</span>\n    <span class="k">for</span> s <span class="k">in</span> ordered:          <span class="c"># + n</span>\n        <span class="f">print</span>(s)\n    <span class="k">return</span> ordered[-1]',
+     opts:["O(n)","O(n log n)","O(n²)","O(log n)"], ans:1,
+     why:'Rule 2: n log n + n → keep the biggest term. <b>The sort dominates the loop.</b>'},
+    {code:'<span class="k">def</span> <span class="f">fib</span>(n):\n    <span class="k">if</span> n &lt;= 1: <span class="k">return</span> n\n    <span class="k">return</span> <span class="f">fib</span>(n-1) + <span class="f">fib</span>(n-2)',
+     opts:["O(n)","O(n log n)","O(n²)","O(2ⁿ)"], ans:3,
+     why:'Every call spawns two more — the call count roughly <b>doubles per +1 of n</b>. Exponential.'},
+    {code:'<span class="k">def</span> <span class="f">roll_call</span>(soldiers):\n    <span class="k">for</span> s <span class="k">in</span> soldiers:      <span class="c"># n</span>\n        <span class="f">print</span>(s)\n    <span class="k">for</span> s <span class="k">in</span> soldiers:      <span class="c"># + n again</span>\n        <span class="f">print</span>(s.upper())',
+     opts:["O(1)","O(n)","O(2n)","O(n²)"], ans:1,
+     why:'Sequence <b>adds</b>: n + n = 2n, then Rule 1 drops the 2. <b>O(2n) is not a label we keep</b> — and back-to-back is not nested.'},
+    {code:'<span class="k">def</span> <span class="f">echo_three</span>(items):\n    <span class="k">for</span> item <span class="k">in</span> items:       <span class="c"># n times…</span>\n        <span class="k">for</span> _ <span class="k">in</span> <span class="f">range</span>(3):    <span class="c"># …always exactly 3</span>\n            <span class="f">print</span>(item)',
+     opts:["O(n)","O(3n)","O(n log n)","O(n²)"], ans:0,
+     why:'Nested ≠ automatic n². The inner loop is a <b>fixed 3</b> — a constant, not a function of n. 3n → Rule 1 → O(n). <b>Always ask what the inner loop depends on.</b>'},
+    {code:'<span class="k">for</span> i <span class="k">in</span> <span class="f">range</span>(<span class="f">len</span>(items)):            <span class="c"># n passes…</span>\n    <span class="k">for</span> j <span class="k">in</span> <span class="f">range</span>(i + 1, <span class="f">len</span>(items)):  <span class="c"># …inner shrinks each pass</span>\n        <span class="k">if</span> items[j] &lt; items[i]:\n            items[i], items[j] = items[j], items[i]',
+     opts:["O(n)","O(n log n)","O(n²)","O(2ⁿ)"], ans:2,
+     why:'The shrinking inner loop runs n−1, n−2, … 1 times — that sums to about <b>n²/2</b>, and Rule 1 drops the ½. <b>Still O(n²)</b> — this is the shape of selection and insertion sort.'},
+    {code:'<span class="k">def</span> <span class="f">chop_each</span>(items):\n    <span class="k">for</span> item <span class="k">in</span> items:       <span class="c"># n times…</span>\n        size = <span class="f">len</span>(items)\n        <span class="k">while</span> size &gt; 1:       <span class="c"># …each run halves: log n</span>\n            size = size // 2',
+     opts:["O(n)","O(log n)","O(n log n)","O(n²)"], ans:2,
+     why:'Nesting <b>multiplies</b>: an n loop wrapping a log-n halving loop → <b>n × log n</b>.'}
+  ];
+  var score=0, answered=0;
+  function renderQuiz(){
+    score=0; answered=0;
+    document.getElementById('quizScore').textContent="0 / "+QUIZ.length;
+    var host=document.getElementById('quiz'); host.innerHTML="";
+    QUIZ.forEach(function(q,qi){
+      var d=document.createElement('div'); d.className='q';
+      d.innerHTML='<p class="qnum">Snippet '+(qi+1)+' of '+QUIZ.length+'</p><div class="code">'+q.code+'</div>';
+      var row=document.createElement('div'); row.className='opts';
+      var fb=document.createElement('div'); fb.className='fb';
+      q.opts.forEach(function(o,oi){
+        var b=document.createElement('button'); b.type="button"; b.className='opt'; b.textContent=o;
+        b.addEventListener('click',function(){
+          if(fb.classList.contains('show')) return;
+          var right = (oi===q.ans);
+          row.querySelectorAll('.opt').forEach(function(x,xi){
+            x.disabled=true;
+            if(xi===q.ans) x.classList.add('right');
+          });
+          if(!right) b.classList.add('wrong');
+          fb.classList.add('show', right?'ok':'no');
+          fb.innerHTML='<span class="tag">'+(right?'Correct':'Not quite — it\'s '+q.opts[q.ans])+'</span><span class="why">'+q.why+'</span>';
+          if(right) score++;
+          answered++;
+          document.getElementById('quizScore').textContent=score+" / "+QUIZ.length+(answered===QUIZ.length?(score===QUIZ.length?" — clean sweep!":""):"");
+        });
+        row.appendChild(b);
+      });
+      d.appendChild(row); d.appendChild(fb); host.appendChild(d);
+    });
+  }
+  document.getElementById('quizReset').addEventListener('click',renderQuiz);
+  renderQuiz();
+})();
+</script>
+</body>
+</html>

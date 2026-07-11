@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Exponential and logarithmic growth are the same rule read two ways. Interactive clocks, mirror plots, and the bridge to Big-O's fastest and slowest classes.">
+<meta name="theme-color" content="#0d1322">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📈</text></svg>">
+<title>Exponential vs. Logarithmic — one rule, read two ways</title>
+<style>
+  :root{
+    --ink:#0d1322;          /* blueprint night ground */
+    --panel:#141d33;
+    --panel-2:#1a2542;
+    --line:#26314f;         /* faint grid */
+    --text:#e9edf7;
+    --muted:#8a97b6;
+    --fire:#ff6a3d;         /* exponential — hot, fast */
+    --fire-hi:#ffb15a;
+    --ice:#49d2e6;          /* logarithmic — cold, slow */
+    --ice-hi:#8fe9f4;
+    --gold:#d8b877;         /* steady reference / diagonal */
+    --mono:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,monospace;
+    --sans:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0;
+    background:var(--ink);
+    background-image:
+      linear-gradient(var(--line) 1px,transparent 1px),
+      linear-gradient(90deg,var(--line) 1px,transparent 1px);
+    background-size:34px 34px;
+    background-position:center top;
+    color:var(--text);
+    font-family:var(--sans);
+    line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:960px;margin:0 auto;padding:clamp(20px,5vw,64px) clamp(16px,4vw,40px) 80px}
+  a{color:var(--ice)}
+  .eyebrow{
+    font-family:var(--mono);font-size:12px;letter-spacing:.32em;text-transform:uppercase;
+    color:var(--muted);margin:0 0 18px;display:flex;align-items:center;gap:12px;
+  }
+  .eyebrow::after{content:"";flex:1;height:1px;background:var(--line)}
+  h1{
+    font-size:clamp(34px,7vw,68px);line-height:1.02;margin:0 0 20px;font-weight:800;
+    letter-spacing:-.02em;
+  }
+  h1 .exp{color:var(--fire)}
+  h1 .log{color:var(--ice)}
+  .thesis{font-size:clamp(17px,2.4vw,22px);color:var(--text);max-width:60ch;margin:0 0 8px}
+  .thesis .q{color:var(--muted)}
+
+  section{margin-top:clamp(48px,8vw,88px)}
+  .sec-label{
+    font-family:var(--mono);font-size:12px;letter-spacing:.2em;text-transform:uppercase;
+    color:var(--muted);margin:0 0 20px;
+  }
+  h2{font-size:clamp(22px,4vw,32px);margin:0 0 14px;font-weight:700;letter-spacing:-.01em}
+  p{margin:0 0 14px}
+  .lead{color:var(--muted);max-width:64ch}
+
+  /* two definition cards */
+  .cards{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+  @media(max-width:680px){.cards{grid-template-columns:1fr}}
+  .card{
+    background:var(--panel);border:1px solid var(--line);border-radius:16px;
+    padding:26px 24px;position:relative;overflow:hidden;
+  }
+  .card::before{content:"";position:absolute;inset:0 auto 0 0;width:4px}
+  .card.fire::before{background:linear-gradient(var(--fire),var(--fire-hi))}
+  .card.ice::before{background:linear-gradient(var(--ice),var(--ice-hi))}
+  .card .tag{font-family:var(--mono);font-size:12px;letter-spacing:.18em;text-transform:uppercase}
+  .card.fire .tag{color:var(--fire)}
+  .card.ice .tag{color:var(--ice)}
+  .card h3{font-size:22px;margin:8px 0 14px;font-weight:700}
+  .card .rule{font-size:16px;margin:0 0 10px}
+  .card .rule b{font-weight:700}
+  .card.fire .rule b{color:var(--fire-hi)}
+  .card.ice .rule b{color:var(--ice-hi)}
+  .card .also{color:var(--muted);font-size:15px;margin:0 0 18px}
+  .verdict{font-family:var(--mono);font-size:13px;letter-spacing:.12em;text-transform:uppercase;
+    padding:8px 12px;border-radius:8px;display:inline-block}
+  .card.fire .verdict{color:var(--fire);background:rgba(255,106,61,.10);border:1px solid rgba(255,106,61,.25)}
+  .card.ice .verdict{color:var(--ice);background:rgba(73,210,230,.10);border:1px solid rgba(73,210,230,.25)}
+
+  /* signature mirror plot */
+  .mirror{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,340px);gap:34px;align-items:center}
+  @media(max-width:680px){.mirror{grid-template-columns:1fr}}
+  .plot-frame{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px}
+  svg.plot{width:100%;height:auto;display:block}
+  .plot text{font-family:var(--mono);font-size:4px;fill:var(--muted)}
+  .curvelab{font-weight:700}
+  .mirror .note b.f{color:var(--fire)}
+  .mirror .note b.l{color:var(--ice)}
+  .mirror .note b.d{color:var(--gold)}
+
+  /* interactive clocks */
+  .clock{
+    background:var(--panel);border:1px solid var(--line);border-radius:16px;
+    padding:26px 24px;margin-top:20px;
+  }
+  .clock.fire{border-top:3px solid var(--fire)}
+  .clock.ice{border-top:3px solid var(--ice)}
+  .clock .ctitle{font-family:var(--mono);font-size:12px;letter-spacing:.18em;text-transform:uppercase;margin:0 0 4px}
+  .clock.fire .ctitle{color:var(--fire)}
+  .clock.ice .ctitle{color:var(--ice)}
+  .clock .sub{color:var(--muted);font-size:14px;margin:0 0 20px}
+  .readout{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px;min-height:74px}
+  .big{font-family:var(--mono);font-weight:700;line-height:1;letter-spacing:-.01em}
+  .clock.fire .big{color:var(--fire-hi);font-size:clamp(30px,7vw,52px)}
+  .clock.ice .big{color:var(--ice-hi);font-size:clamp(40px,9vw,64px)}
+  .big sup{font-size:.5em;vertical-align:super}
+  .name{font-family:var(--mono);font-size:14px;color:var(--muted)}
+  .digits{font-family:var(--mono);font-size:13px;color:var(--muted);word-break:break-all;margin-top:6px;min-height:18px}
+  .scaleref{margin-top:14px;font-size:15px}
+  .scaleref .k{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);display:block;margin-bottom:2px}
+  .clock.fire .scaleref .v{color:var(--fire-hi)}
+  .clock.ice .scaleref .v{color:var(--ice-hi)}
+  .warnU{color:var(--gold)}
+  .sliderrow{margin-top:22px}
+  .sliderrow label{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);display:block;margin-bottom:10px}
+  input[type=range]{width:100%;height:44px;background:transparent;cursor:pointer}
+  input[type=range]:focus-visible{outline:2px solid var(--gold);outline-offset:4px;border-radius:6px}
+  .clock.fire input[type=range]{accent-color:var(--fire)}
+  .clock.ice input[type=range]{accent-color:var(--ice)}
+  .ticks{display:flex;justify-content:space-between;font-family:var(--mono);font-size:10px;color:var(--muted);margin-top:6px}
+
+  .compare{margin-top:22px;color:var(--muted);font-size:15px;border-left:2px solid var(--gold);padding-left:16px}
+  .compare b.f{color:var(--fire)}
+  .compare b.l{color:var(--ice)}
+
+  /* milestone tables */
+  .tables{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+  @media(max-width:680px){.tables{grid-template-columns:1fr}}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  .tw{background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+  .tw .cap{padding:16px 18px 10px;font-family:var(--mono);font-size:12px;letter-spacing:.16em;text-transform:uppercase}
+  .tw.fire .cap{color:var(--fire)}
+  .tw.ice .cap{color:var(--ice)}
+  .tw .cap small{display:block;font-family:var(--sans);letter-spacing:0;text-transform:none;color:var(--muted);font-size:12px;margin-top:4px}
+  th,td{text-align:left;padding:8px 18px;border-top:1px solid var(--line);vertical-align:top}
+  @media(max-width:380px){th,td{padding:8px 12px}}
+  td.n{font-family:var(--mono);color:var(--text);white-space:nowrap;width:1%}
+  .tw.fire td.n{color:var(--fire-hi)}
+  .tw.ice td.n{color:var(--ice-hi)}
+  td.d{color:var(--text)}
+  td.h{color:var(--muted);font-size:13px}
+  tr.mark td{background:rgba(216,184,119,.07)}
+  .fin{padding:14px 18px;color:var(--muted);font-size:13px;border-top:1px solid var(--line)}
+
+  /* where you see it + cheat sheet */
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+  @media(max-width:680px){.grid2{grid-template-columns:1fr}}
+  .box{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px 24px}
+  .box h4{margin:0 0 12px;font-size:16px;font-family:var(--mono);letter-spacing:.08em;text-transform:uppercase}
+  .box.fire h4{color:var(--fire)}
+  .box.ice h4{color:var(--ice)}
+  .box ul{margin:0;padding-left:18px;color:var(--muted)}
+  .box li{margin:6px 0}
+  .box li b{color:var(--text);font-weight:600}
+
+  .cheat{background:linear-gradient(180deg,var(--panel-2),var(--panel));border:1px solid var(--line);border-radius:18px;padding:28px 26px;margin-top:24px}
+  .cheat .cl{font-family:var(--mono);font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--gold);margin:0 0 18px}
+  .cheat .row{display:flex;gap:16px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--line)}
+  .cheat .row:first-of-type{border-top:none}
+  .cheat .k{font-family:var(--mono);font-size:13px;font-weight:700;min-width:120px;padding-top:2px}
+  .cheat .k.f{color:var(--fire)}
+  .cheat .k.l{color:var(--ice)}
+  .cheat .k.b{color:var(--gold)}
+  .cheat .t{font-size:16px}
+  .cheat .t b{color:var(--text)}
+
+  /* big-o additions */
+  .clock.calc{border-top:3px solid var(--gold)}
+  .clock.calc .ctitle{color:var(--gold)}
+  .clock.calc input[type=range]{accent-color:var(--gold)}
+
+  .ladder{background:var(--panel-2);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-top:4px}
+  .ladder .lrow{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;padding:12px 16px;border-top:1px solid var(--line);border-left:3px solid var(--rc,transparent)}
+  .ladder .lrow:first-child{border-top:none}
+  .ladder .c1{display:flex;flex-direction:column;gap:4px;min-width:112px}
+  .ladder .cls{font-family:var(--mono);font-weight:700;font-size:15px;color:var(--text)}
+  .ladder .rate{font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;padding:2px 7px;border-radius:5px;align-self:flex-start}
+  .ladder .desc{color:var(--muted);font-size:13px;flex:1 1 170px}
+  .ladder .ops{font-family:var(--mono);font-size:15px;text-align:right;margin-left:auto;white-space:nowrap;color:var(--text)}
+  .ladder .ops small{display:block;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-top:2px}
+  .ladder .ops em{color:var(--fire);font-style:normal}
+  .r-exc{background:rgba(75,191,107,.15);color:#7fd89a}
+  .r-good{background:rgba(150,200,70,.15);color:#bcdd6e}
+  .r-fair{background:rgba(230,195,74,.15);color:#ecca57}
+  .r-bad{background:rgba(232,145,61,.15);color:#f0a15a}
+  .r-hor{background:rgba(224,86,61,.15);color:#f07a63}
+
+  .halving{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px}
+  .halving .pile{font-family:var(--mono);background:rgba(73,210,230,.12);border:1px solid rgba(73,210,230,.32);color:var(--ice-hi);padding:5px 11px;border-radius:8px;font-size:14px}
+  .halving .pile.end{background:rgba(216,184,119,.14);border-color:rgba(216,184,119,.4);color:var(--gold)}
+  .halving .arw{color:var(--muted);font-family:var(--mono);font-size:12px}
+  .halving .badge{font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--ice);background:rgba(73,210,230,.08);border:1px solid rgba(73,210,230,.25);padding:5px 10px;border-radius:8px;margin-left:auto}
+
+  /* logarithm anatomy diagram */
+  .anatomy{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:30px 24px 24px;margin-top:22px}
+  .anatomy .adef{color:var(--text);font-size:16px;text-align:center;max-width:60ch;margin:0 auto 8px}
+  .anatomy .adef b{color:var(--gold)}
+  .anatomy svg{width:100%;height:auto;display:block;max-width:640px;margin:6px auto 0}
+  .anatomy svg .form{font-family:var(--mono);font-weight:700}
+  .anatomy svg .lbl{font-family:var(--mono);font-size:18px;letter-spacing:.04em;text-transform:uppercase}
+  .anatomy svg .cap{font-family:var(--mono);font-size:22px;letter-spacing:.14em;text-transform:uppercase}
+  .anatomy .scrollbox{overflow-x:auto}
+  @media(max-width:480px){.anatomy .scrollbox svg{min-width:560px}}
+  .anatomy .legend{display:flex;justify-content:center;flex-wrap:wrap;gap:8px 18px;margin-top:14px}
+  .anatomy .legend span{font-family:var(--mono);font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px}
+  .anatomy .legend i{width:10px;height:10px;border-radius:3px;display:inline-block}
+  .anatomy .reads{color:var(--muted);font-size:15px;text-align:center;margin:16px auto 0;max-width:62ch}
+  .anatomy .reads b.base{color:var(--gold)} .anatomy .reads b.exp{color:var(--fire-hi)} .anatomy .reads b.val{color:var(--ice-hi)}
+
+  footer{margin-top:60px;padding-top:20px;border-top:1px solid var(--line);color:var(--muted);font-size:13px;font-family:var(--mono)}
+
+  @media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}</style>
+</head>
+<body>
+<div class="wrap">
+
+  <p class="eyebrow">Two kinds of growth</p>
+  <h1><span class="exp">Exponential</span> &amp;<br><span class="log">Logarithmic</span> growth</h1>
+  <p class="thesis">They aren't just opposites — they're the <b>same rule read two ways.</b> <span class="q">One gains a zero in the time the other needs to gain a single 1.</span></p>
+
+  <!-- CORE IDEA -->
+  <section>
+    <p class="sec-label">The rule, both directions</p>
+    <div class="cards">
+      <div class="card fire">
+        <span class="tag">Exponential · hot · fast</span>
+        <h3>Every fixed step of time, it multiplies.</h3>
+        <p class="rule">Wait a day → it <b>×10</b> (gains a zero). Wait another → another zero.</p>
+        <p class="also">Same time, same multiplier — so the number of digits grows in a straight line while the value itself detonates.</p>
+        <span class="verdict">So fast nothing keeps it up for long</span>
+      </div>
+      <div class="card ice">
+        <span class="tag">Logarithmic · cold · slow</span>
+        <h3>The input must multiply for the output to add.</h3>
+        <p class="rule">Feed it <b>×10</b> the input → the output climbs by just <b>+1</b>.</p>
+        <p class="also">log₁₀(x) answers one question: how many ×10 jumps from 1 to x? That makes it basically x's <b>zero count</b> — and explains the slowness: gaining +1 means the input has to tenfold <i>again</i>.</p>
+        <span class="verdict">So slow it barely moves at all</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- SIGNATURE: MIRROR -->
+  <section>
+    <p class="sec-label">Why they belong together</p>
+    <div class="mirror">
+      <div class="plot-frame">
+        <svg class="plot" viewBox="0 0 100 100" role="img" aria-label="Plot showing the exponential curve and the logarithmic curve as mirror images reflected across the diagonal line y = x.">
+          <!-- grid -->
+          <g stroke="#26314f" stroke-width="0.3">
+            <line x1="12" y1="8" x2="12" y2="88"/>
+            <line x1="12" y1="88" x2="92" y2="88"/>
+            <line x1="32" y1="8" x2="32" y2="88" stroke-opacity="0.5"/>
+            <line x1="52" y1="8" x2="52" y2="88" stroke-opacity="0.5"/>
+            <line x1="72" y1="8" x2="72" y2="88" stroke-opacity="0.5"/>
+            <line x1="12" y1="68" x2="92" y2="68" stroke-opacity="0.5"/>
+            <line x1="12" y1="48" x2="92" y2="48" stroke-opacity="0.5"/>
+            <line x1="12" y1="28" x2="92" y2="28" stroke-opacity="0.5"/>
+          </g>
+          <!-- diagonal y=x -->
+          <line x1="12" y1="88" x2="92" y2="8" stroke="#d8b877" stroke-width="0.5" stroke-dasharray="1.6 1.6" stroke-opacity="0.8"/>
+          <!-- logarithmic curve (reflection, hugs the floor) -->
+          <path d="M14,88 L16,87.4 L19.96,86.8 L27.88,86.2 L37.18,85.8 L51.9,85.4 L68.36,85.1 L82.96,84.9 L92,84.8"
+                fill="none" stroke="#49d2e6" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+          <!-- exponential curve (hugs the wall, shoots up) -->
+          <path d="M12,86 L12.6,84 L13.2,80 L13.8,72.1 L14.2,62.8 L14.6,48.1 L14.9,31.6 L15.1,17 L15.204,8"
+                fill="none" stroke="#ff6a3d" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+          <!-- labels -->
+          <text x="18" y="14" class="curvelab" style="fill:#ff6a3d">10ˣ · explodes upward</text>
+          <text x="92" y="82" text-anchor="end" class="curvelab" style="fill:#49d2e6">log · crawls sideways</text>
+          <text x="52" y="44" style="fill:#d8b877" transform="rotate(-45 52 44)">y = x  (steady)</text>
+          <text x="6" y="8" transform="rotate(-90 6 8)" text-anchor="end" fill="#8a97b6">value →</text>
+          <text x="52" y="97" text-anchor="middle" fill="#8a97b6">time →</text>
+        </svg>
+      </div>
+      <div class="note">
+        <h2>Same curve, flipped.</h2>
+        <p class="lead">Reflect either curve across the dashed diagonal and you get the other. <b class="f">Exponential</b> is the rule read <em>forward</em> (time in, huge value out). <b class="l">Logarithmic</b> is the exact same rule read <em>sideways</em> (huge value in, small time-answer out).</p>
+        <p class="lead">That's why one races up the wall while the other slinks along the floor. <b class="d">The diagonal</b> is what plain, steady, add-a-fixed-amount growth would look like — both curves run away from it, in opposite directions.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- INTERACTIVE 1 -->
+  <section>
+    <p class="sec-label">Feel it · exponential</p>
+    <h2>Drag time forward. Watch the zeros pile on.</h2>
+    <p class="lead">Start at 1. Each day multiplies by ten. In under 100 days it out-counts every atom in the observable universe.</p>
+    <div class="clock fire">
+      <p class="ctitle">Exponential clock — ×10 per day</p>
+      <p class="sub">value = 10<sup>days</sup></p>
+      <div class="readout" aria-live="polite">
+        <span class="big" id="expBig">1</span>
+        <span class="name" id="expName">one</span>
+      </div>
+      <div class="digits" id="expDigits">1</div>
+      <div class="scaleref"><span class="k">For scale</span><span class="v" id="expScale">a single thing</span></div>
+      <div class="sliderrow">
+        <label for="expSlider">Day <span id="expDayLabel">0</span></label>
+        <input type="range" id="expSlider" min="0" max="100" step="1" value="0">
+        <div class="ticks"><span>day 0</span><span>day 25</span><span>day 50</span><span>day 75</span><span>day 100</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- WHAT LOG IS -->
+  <section>
+    <p class="sec-label">The missing piece</p>
+    <h2>What a logarithm actually <em>is</em></h2>
+    <p class="lead">Forget curves for a second. A logarithm is a <b>question</b>: starting from 1, <b>how many ×10 jumps does it take to reach this number?</b> The jump count is the log — that's the whole definition. (Say it "log base ten of x": log₁₀(x).)</p>
+    <div class="halving">
+      <span class="pile">1</span><span class="arw">×10 →</span>
+      <span class="pile">10</span><span class="arw">×10 →</span>
+      <span class="pile">100</span><span class="arw">×10 →</span>
+      <span class="pile end">1,000</span>
+      <span class="badge">3 jumps → log₁₀(1,000) = 3</span>
+    </div>
+    <p class="lead" style="margin-top:18px">And since every ×10 jump tacks a zero onto the number, the answer sits in plain sight: <b>the log is the zero count</b>. log₁₀(1,000,000) = 6 — six zeros, six jumps, no calculator. (For in-between numbers it's just shy of the digit count.)</p>
+    <p class="compare"><b class="f">10³ = 1,000</b> and <b class="l">log₁₀(1,000) = 3</b> are the <b>same fact read in opposite directions</b>. The exponential turns a step count into a giant number; the log takes the giant number and hands back the step count. Each is the other's undo button.</p>
+
+    <div class="anatomy">
+      <p class="adef">A logarithm is the <b>exponent</b> — the power a base must be raised to in order to hit a given value.</p>
+      <div class="scrollbox">
+      <svg viewBox="0 0 640 250" role="img" aria-label="Anatomy diagram. Exponential form: base a raised to exponent c equals value b. Logarithm form: log base a of value b equals exponent c. The two forms convert into each other.">
+        <!-- captions -->
+        <text x="150" y="30" class="cap" fill="var(--fire)" text-anchor="middle">Exponential</text>
+        <text x="486" y="30" class="cap" fill="var(--ice)" text-anchor="middle">Logarithm</text>
+
+        <!-- EXPONENTIAL:  a^c = b  (each glyph absolutely placed) -->
+        <text class="form" font-size="60" fill="var(--text)">
+          <tspan x="86"  y="150" fill="var(--gold)">a</tspan>
+          <tspan x="124" y="118" font-size="36" fill="var(--fire-hi)">c</tspan>
+          <tspan x="150" y="150" fill="var(--text)">=</tspan>
+          <tspan x="196" y="150" fill="var(--ice-hi)">b</tspan>
+        </text>
+        <!-- base a -->
+        <text x="86" y="205" class="lbl" fill="var(--gold)" text-anchor="middle">base</text>
+        <path d="M89,190 Q95,174 100,158" fill="none" stroke="var(--gold)" stroke-width="1.6"/>
+        <!-- exponent c -->
+        <text x="150" y="70" class="lbl" fill="var(--fire-hi)" text-anchor="middle">exponent</text>
+        <path d="M141,78 Q135,90 131,100" fill="none" stroke="var(--fire-hi)" stroke-width="1.6"/>
+        <!-- value b -->
+        <text x="205" y="205" class="lbl" fill="var(--ice-hi)" text-anchor="middle">value</text>
+        <path d="M205,190 Q206,176 207,158" fill="none" stroke="var(--ice-hi)" stroke-width="1.6"/>
+
+        <!-- SWAP ARROWS -->
+        <g stroke="var(--ice)" stroke-width="3.2" fill="none" stroke-linecap="round">
+          <path d="M285,118 q33,-20 66,0" marker-end="url(#ah)"/>
+          <path d="M351,140 q-33,20 -66,0" marker-end="url(#ah)"/>
+        </g>
+        <defs>
+          <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+            <path d="M0,0 L10,5 L0,10 z" fill="var(--ice)"/>
+          </marker>
+        </defs>
+
+        <!-- LOGARITHM:  log_a b = c  (each token absolutely placed) -->
+        <text class="form" fill="var(--text)">
+          <tspan x="392" y="150" font-size="52" fill="var(--text)">log</tspan>
+          <tspan x="474" y="164" font-size="32" fill="var(--gold)">a</tspan>
+          <tspan x="500" y="150" font-size="52" fill="var(--ice-hi)">b</tspan>
+          <tspan x="536" y="150" font-size="52" fill="var(--text)">=</tspan>
+          <tspan x="580" y="150" font-size="52" fill="var(--fire-hi)">c</tspan>
+        </text>
+        <!-- base a (subscript) -->
+        <text x="474" y="205" class="lbl" fill="var(--gold)" text-anchor="middle">base</text>
+        <path d="M476,190 Q479,182 481,172" fill="none" stroke="var(--gold)" stroke-width="1.6"/>
+        <!-- value b -->
+        <text x="530" y="205" class="lbl" fill="var(--ice-hi)" text-anchor="middle">value</text>
+        <path d="M524,190 Q518,178 514,160" fill="none" stroke="var(--ice-hi)" stroke-width="1.6"/>
+        <!-- exponent c -->
+        <text x="580" y="70" class="lbl" fill="var(--fire-hi)" text-anchor="middle">exponent</text>
+        <path d="M580,78 Q580,92 580,104" fill="none" stroke="var(--fire-hi)" stroke-width="1.6"/>
+      </svg>
+      </div>
+      <div class="legend">
+        <span><i style="background:var(--gold)"></i>base — what you multiply by</span>
+        <span><i style="background:var(--fire-hi)"></i>exponent — how many times (this is the log!)</span>
+        <span><i style="background:var(--ice-hi)"></i>value — where you land</span>
+      </div>
+      <p class="reads">Read it aloud: <b class="base">base</b> a to the <b class="exp">exponent</b> c gives <b class="val">value</b> b &nbsp;⇄&nbsp; the <b class="exp">exponent</b> you need on <b class="base">base</b> a to reach <b class="val">value</b> b is c. In the growth story above, the base is <b class="base">10</b>, the value is your <b class="val">giant number</b>, and the exponent it hands back — the <b class="exp">log</b> — is the zero count.</p>
+    </div>
+  </section>
+
+  <!-- INTERACTIVE 2 -->
+  <section>
+    <p class="sec-label">Feel it · logarithmic</p>
+    <h2>Now run the same machine backwards.</h2>
+    <p class="lead">Opposite controls this time: <b>you drive the value</b>, and the clock reads back how many ×10 jumps it took to get there. Watch the number explode across the screen while the log crawls up by ones.</p>
+    <div class="clock ice">
+      <p class="ctitle">Logarithmic clock — jumps = log₁₀(value)</p>
+      <p class="sub">the exponential clock ran value = 10<sup>days</sup> · this one recovers the days from the value</p>
+      <div class="readout" aria-live="polite">
+        <span class="big" id="logBig">6</span>
+        <span class="name" id="logName">jumps — count the zeros</span>
+      </div>
+      <div class="digits" id="valDigits">1,000,000</div>
+      <div class="scaleref"><span class="k">That value is</span><span class="v" id="valScale">a big city's population</span></div>
+      <div class="scaleref"><span class="k">The price of the next tick</span><span class="v">+1 on the clock = ×10 the value — every single time</span></div>
+      <div class="sliderrow">
+        <label for="valSlider">Value = 10<sup id="valExp">6</sup></label>
+        <input type="range" id="valSlider" min="0" max="24" step="1" value="6">
+        <div class="ticks"><span>1</span><span>a million</span><span>a trillion</span><span>10¹⁸</span><span>10²⁴</span></div>
+      </div>
+      <p class="compare" id="logCmp"></p>
+    </div>
+  </section>
+
+  <!-- TABLES -->
+  <section>
+    <p class="sec-label">The receipts</p>
+    <h2>Milestones, side by side</h2>
+    <div class="tables">
+      <div class="tw fire">
+        <div class="cap">Exponential ×10/day<small>gains a zero every single day</small></div>
+        <table>
+          <tr><td class="n">day 0</td><td class="d">1</td><td class="h">one</td></tr>
+          <tr><td class="n">day 3</td><td class="d">1,000</td><td class="h">thousand</td></tr>
+          <tr><td class="n">day 6</td><td class="d">1,000,000</td><td class="h">million</td></tr>
+          <tr><td class="n">day 9</td><td class="d">1,000,000,000</td><td class="h">billion</td></tr>
+          <tr><td class="n">day 12</td><td class="d">10¹²</td><td class="h">a trillion</td></tr>
+          <tr><td class="n">day 19</td><td class="d">10¹⁹</td><td class="h">≈ grains of sand on Earth</td></tr>
+          <tr><td class="n">day 22</td><td class="d">10²²</td><td class="h">≈ stars in the observable universe</td></tr>
+          <tr class="mark"><td class="n">day 80</td><td class="d">10⁸⁰</td><td class="h">≈ every atom in the observable universe</td></tr>
+          <tr><td class="n">day 100</td><td class="d">10¹⁰⁰</td><td class="h">a googol</td></tr>
+        </table>
+        <div class="fin">Under ~3½ months to beat every atom in the universe. Each new day dwarfs everything before it combined.</div>
+      </div>
+      <div class="tw ice">
+        <div class="cap">Logarithmic (+1 = ×10 time)<small>×10 in → +1 out — here the "input" is waiting time</small></div>
+        <table>
+          <tr><td class="n">1</td><td class="d">today</td><td class="h">now</td></tr>
+          <tr><td class="n">2</td><td class="d">1 day</td><td class="h">tomorrow</td></tr>
+          <tr><td class="n">3</td><td class="d">~11 days</td><td class="h">a week and a half</td></tr>
+          <tr><td class="n">4</td><td class="d">~4 months</td><td class="h">a season</td></tr>
+          <tr><td class="n">5</td><td class="d">~3 years</td><td class="h">a degree</td></tr>
+          <tr><td class="n">6</td><td class="d">~30 years</td><td class="h">a whole career</td></tr>
+          <tr><td class="n">8</td><td class="d">~3,000 years</td><td class="h">all of recorded history</td></tr>
+          <tr><td class="n">10</td><td class="d">~300,000 years</td><td class="h">as long as our species has existed</td></tr>
+          <tr><td class="n">13</td><td class="d">~300 million yrs</td><td class="h">before the first dinosaurs</td></tr>
+          <tr class="mark"><td class="n">14</td><td class="d">~3 billion yrs</td><td class="h">Earth's oceans full of microbes</td></tr>
+          <tr><td class="n">15</td><td class="d">~30 billion yrs</td><td class="h">more than 2× the age of the universe</td></tr>
+        </table>
+        <div class="fin">Wait out the entire current age of the universe (~13.8 billion years) and it still hasn't reached 15.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- WHERE YOU SEE IT -->
+  <section>
+    <p class="sec-label">Out in the wild</p>
+    <h2>Where each one shows up</h2>
+    <div class="grid2">
+      <div class="box fire">
+        <h4>Exponential</h4>
+        <ul>
+          <li><b>Compound interest</b> — money doubling on itself</li>
+          <li><b>Viral spread</b> — each case seeds several more</li>
+          <li><b>Chain reactions</b> — one split triggers two</li>
+          <li><b>Early epidemics</b> before anything slows them</li>
+          <li><b>Transistor counts</b> — Moore's-law style doubling</li>
+        </ul>
+      </div>
+      <div class="box ice">
+        <h4>Logarithmic</h4>
+        <ul>
+          <li><b>Richter scale</b> — each +1 is a 10× bigger quake</li>
+          <li><b>Decibels &amp; pH</b> — huge ranges squeezed into small numbers</li>
+          <li><b>Loudness &amp; brightness</b> — how much you <em>feel</em> a change</li>
+          <li><b>Binary search</b> — doubling the data adds one step</li>
+          <li><b>Diminishing returns</b> — tenfold effort, one notch better</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- BIG-O: THE PAYOFF -->
+  <section>
+    <p class="sec-label">In code · Big-O</p>
+    <h2>The payoff: this <em>is</em> Big-O notation</h2>
+    <p class="lead">Big-O measures how an algorithm's work grows as the input <b>n</b> gets bigger — always the worst case (<span style="font-family:var(--mono)">elements == n</span>; the work is counted in <b>operations</b>). Every class on your instructor's chart is one of these growth curves, and the two ends of that chart are the exact two curves from this page — math folks call the worst-case framing an "upper bound." For the full ground-up lesson (live chart, line-by-line cost counting, ten-question quiz), open the companion page <a href="big-o-from-zero.html">Big-O from zero</a>.</p>
+    <div class="cards" style="margin-top:22px">
+      <div class="card ice">
+        <span class="tag">The flat end · excellent</span>
+        <h3>O(1) and O(log n)</h3>
+        <p class="rule"><b>O(1)</b> — constant: the same few steps no matter how big n gets. A dict lookup (Python's dictionary).</p>
+        <p class="rule"><b>O(log n)</b> — logarithmic: halve the problem every step. Double the data → just <b>+1</b> step.</p>
+        <p class="also">They sit together at the bottom of the chart because both look nearly flat — but O(1) never grows at all, while O(log n) grows just barely. This is our <b>ice curve</b>.</p>
+        <span class="verdict">Barely feels the size of n</span>
+      </div>
+      <div class="card fire">
+        <span class="tag">The steep end · horrible</span>
+        <h3>O(2ⁿ) and O(n!)</h3>
+        <p class="rule"><b>O(2ⁿ)</b> — exponential: add one element → the work <b>doubles</b>. (Classic case: checking every possible combination of n items — each item is either in or out, so that's 2ⁿ combinations.)</p>
+        <p class="rule"><b>O(n!)</b> — factorial: worse still. (Try every ordering.)</p>
+        <p class="also">These are our <b>fire curve</b>. Fine for tiny n, unusable almost immediately after — the "horrible" red zone.</p>
+        <span class="verdict">Explodes past any computer fast</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- HALVING DEMO -->
+  <section>
+    <p class="sec-label">Why O(log n) is so cheap</p>
+    <h2>Halve it every step</h2>
+    <p class="lead">Binary search on a sorted list: each look throws away half of what's left. You don't need n steps — you need the number of times you can cut n in half before you reach 1. That count is <b>log₂ n</b> — the same question as the growth story above, just with a different jump size: there each jump was ×10, here each step is ÷2. The base changes the count a little, never the idea (that's why Big-O writes O(log n), no base). Drag n up by a thousand-fold and the work only climbs by ten.</p>
+    <div class="clock ice">
+      <p class="ctitle">Binary search — /2 each iteration</p>
+      <p class="sub" id="halveSub"></p>
+      <div class="halving" id="halveStrip"></div>
+      <div class="sliderrow">
+        <label for="halveSlider">List size (n) = <span id="halveN"></span></label>
+        <input type="range" id="halveSlider" min="1" max="30" step="1" value="20">
+        <div class="ticks"><span>2</span><span>~1K</span><span>~1M</span><span>~1B</span></div>
+      </div>
+      <p class="compare" id="halveCmp"></p>
+    </div>
+  </section>
+
+  <!-- INTERACTIVE LADDER -->
+  <section>
+    <p class="sec-label">See the gap · interactive</p>
+    <h2>Same input, wildly different work</h2>
+    <p class="lead">Slide n and watch the worst-case operation count for each class. The cheap classes up top barely notice; down at the bottom, O(n!) blows past the number of atoms in the universe before n even reaches 60 — O(2ⁿ) gets there too, but not until n = 266, far beyond this slider.</p>
+    <div class="clock calc">
+      <p class="ctitle">Operations for n = <span id="calcN"></span></p>
+      <p class="sub">worst-case step counts, best → worst</p>
+      <div class="ladder" id="ladder"></div>
+      <div class="sliderrow">
+        <label for="calcSlider">Input size n</label>
+        <input type="range" id="calcSlider" min="1" max="100" step="1" value="20">
+        <div class="ticks"><span>1</span><span>25</span><span>50</span><span>75</span><span>100</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CHEAT SHEET -->
+  <section>
+    <div class="cheat">
+      <p class="cl">Keep this line</p>
+      <div class="row"><div class="k f">Exponential</div><div class="t">Fixed time in → <b>×10 out</b> (gain a zero). Fast beyond intuition.</div></div>
+      <div class="row"><div class="k l">Logarithmic</div><div class="t"><b>×10 in → +1 out.</b> log₁₀(x) = how many ×10 jumps from 1 to x ≈ x's zero count. Slow beyond intuition.</div></div>
+      <div class="row"><div class="k b">The link</div><div class="t">They're <b>inverses</b> — one rule read forward vs. sideways. Flip either across the diagonal to get the other.</div></div>
+    </div>
+  </section>
+
+  <footer>Reference sheet · fire = fast, ice = slow · log = the exponent (base 10 → the zero count; base 2 → the halving count) · full Big-O lesson: <a href="big-o-from-zero.html">Big-O from zero</a></footer>
+</div>
+
+<script>
+(function(){
+  // ---------- EXPONENTIAL CLOCK ----------
+  var expNames = ["one","ten","hundred","thousand","ten thousand","hundred thousand",
+    "million","ten million","hundred million","billion","ten billion","hundred billion",
+    "trillion","ten trillion","hundred trillion","quadrillion"];
+  // scale references: [minDay, label]
+  var expScales = [
+    [0,"a single thing"],
+    [2,"a lecture hall full of people"],
+    [4,"a packed arena"],
+    [6,"a big city's population"],
+    [7,"a whole megacity's population"],
+    [10,"more than every human alive"],
+    [14,"more than the cells in your body"],
+    [19,"more than all the grains of sand on Earth"],
+    [24,"more than the stars in the observable universe"],
+    [81,"more than the atoms in the observable universe"],
+    [100,"a googol — and it keeps climbing"]
+  ];
+  function group(numStr){ return numStr.replace(/\B(?=(\d{3})+(?!\d))/g,","); }
+  function expUpdate(d){
+    d = +d;
+    document.getElementById('expDayLabel').textContent = d;
+    // big value as 10^d
+    var big = document.getElementById('expBig');
+    if(d===0){ big.innerHTML = "1"; }
+    else { big.innerHTML = "10<sup>"+d+"</sup>"; }
+    // name
+    document.getElementById('expName').textContent = (d<expNames.length)? expNames[d] : "a 1 with "+d+" zeros";
+    // full digits (only while readable)
+    var dig = document.getElementById('expDigits');
+    if(d<=18){ dig.textContent = group("1"+"0".repeat(d)); }
+    else { dig.textContent = "1 followed by "+d+" zeros"; }
+    // scale ref
+    var lab = expScales[0][1];
+    for(var i=0;i<expScales.length;i++){ if(d>=expScales[i][0]) lab = expScales[i][1]; }
+    document.getElementById('expScale').textContent = lab;
+  }
+  var es = document.getElementById('expSlider');
+  es.addEventListener('input', function(){ expUpdate(this.value); });
+  expUpdate(es.value);
+
+  // ---------- LOGARITHMIC CLOCK — the exponential clock in reverse ----------
+  var valNames = ["one","ten","hundred","thousand","ten thousand","hundred thousand",
+    "million","ten million","hundred million","billion","ten billion","hundred billion",
+    "trillion","ten trillion","hundred trillion","quadrillion","ten quadrillion","hundred quadrillion",
+    "quintillion","ten quintillion","hundred quintillion","sextillion","ten sextillion","hundred sextillion","septillion"];
+  var valScales = [
+    [0,"a single thing"],
+    [2,"a lecture hall full of people"],
+    [4,"a packed arena"],
+    [6,"a big city's population"],
+    [7,"a whole megacity's population"],
+    [10,"more than every human alive"],
+    [14,"more than the cells in your body"],
+    [19,"more than all the grains of sand on Earth"],
+    [24,"a hundred times the stars in the sky"]
+  ];
+  function zeroLit(e){
+    var s = ("1"+"0".repeat(e)).replace(/\B(?=(\d{3})+(?!\d))/g,",");
+    return s.split("").map(function(ch){
+      if(ch==="0") return '<span style="color:var(--ice-hi)">0</span>';
+      if(ch===",") return '<span style="color:var(--muted)">,</span>';
+      return ch;
+    }).join("");
+  }
+  function logUpdate(e){
+    e = +e;
+    document.getElementById('valExp').textContent = e;
+    document.getElementById('logBig').textContent = e;
+    document.getElementById('logName').textContent =
+      e===0 ? "jumps — you're at the start" : (e===1 ? "jump — one ×10 from 1" : "jumps — count the zeros");
+    document.getElementById('valDigits').innerHTML = zeroLit(e)+' <span style="color:var(--muted)">('+valNames[e]+')</span>';
+    var lab = valScales[0][1];
+    for(var i=0;i<valScales.length;i++){ if(e>=valScales[i][0]) lab = valScales[i][1]; }
+    document.getElementById('valScale').textContent = lab;
+    var cmp = document.getElementById('logCmp');
+    if(e===0){
+      cmp.innerHTML = 'You\'re at <b class="l">1</b> — zero jumps taken, log = <b class="l">0</b>. Slide right: every notch multiplies the value by ten and adds exactly <b class="l">one</b> to the readout.';
+    } else {
+      cmp.innerHTML = 'The value multiplied by ten <b class="l">'+e+'</b> time'+(e===1?'':'s')+' — so the log reads <b class="l">'+e+'</b>. To nudge it to '+(e+1)+', the value must <b class="f">×10 again</b>. That\'s logarithmic growth: <b>the input explodes just to make the output tick.</b>';
+    }
+  }
+  var vs = document.getElementById('valSlider');
+  vs.addEventListener('input', function(){ logUpdate(this.value); });
+  logUpdate(vs.value);
+
+  // ---------- shared number formatting ----------
+  function sup(n){
+    var m={'-':'⁻','0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹'};
+    return String(n).split('').map(function(c){return m[c]||c;}).join('');
+  }
+  function fmtOps(x){
+    if(x < 1e6) return Math.round(x).toLocaleString('en-US');
+    var e = Math.floor(Math.log10(x));
+    return (x/Math.pow(10,e)).toFixed(2) + " × 10" + sup(e);
+  }
+  function shortN(n){
+    if(n < 1000) return n.toLocaleString('en-US');
+    if(n < 1e6)  return (n/1e3).toFixed(n<1e4?1:0) + " thousand";
+    if(n < 1e9)  return (n/1e6).toFixed(n<1e7?1:0) + " million";
+    return (n/1e9).toFixed(n<1e10?1:0) + " billion";
+  }
+
+  // ---------- HALVING DEMO (O(log n)) ----------
+  function halveUpdate(k){
+    k = +k;
+    var n = Math.pow(2,k);
+    document.getElementById('halveN').textContent = shortN(n) + " (" + n.toLocaleString('en-US') + ")";
+    document.getElementById('halveSub').textContent = shortN(n) + " items → about " + k + " step" + (k===1?"":"s") + " to pinpoint any one";
+    // strip: n → n/2 → n/4 → … → 1
+    var strip = document.getElementById('halveStrip');
+    strip.innerHTML = "";
+    function chip(txt,end){ var s=document.createElement('span'); s.className='pile'+(end?' end':''); s.textContent=txt; return s; }
+    function arrow(){ var a=document.createElement('span'); a.className='arw'; a.textContent='÷2 →'; return a; }
+    var seq=[];
+    if(k<=6){ for(var v=n; v>=1; v=Math.floor(v/2)) seq.push(v); if(seq[seq.length-1]!==1) seq.push(1); }
+    else { seq=[n, n/2, n/4, '…', 2, 1]; }
+    seq.forEach(function(v,i){
+      if(i>0) strip.appendChild(arrow());
+      if(v==='…'){ var d=document.createElement('span'); d.className='arw'; d.textContent='…'; strip.appendChild(d); }
+      else strip.appendChild(chip((typeof v==='number'? Math.round(v).toLocaleString('en-US'):v), v===1));
+    });
+    var stepWord=' step'+(k===1?'':'s');
+    var b=document.createElement('span'); b.className='badge'; b.textContent='= '+k+stepWord; strip.appendChild(b);
+    document.getElementById('halveCmp').innerHTML =
+      shortN(n)+' items → about <b class="l">'+k+'</b>'+stepWord+'. A linear scan, <b class="f">O(n)</b>, could need up to <b class="f">'+shortN(n)+'</b>.';
+  }
+  var hs = document.getElementById('halveSlider');
+  hs.addEventListener('input', function(){ halveUpdate(this.value); });
+  halveUpdate(hs.value);
+
+  // ---------- OPERATIONS LADDER ----------
+  function fact(n){ var f=1; for(var i=2;i<=n;i++){ f*=i; if(!isFinite(f)) return Infinity; } return f; }
+  var classes = [
+    {c:"O(1)",     r:"Excellent", rc:"r-exc", col:"#4bbf6b", d:"constant — same cost always",         f:function(n){return 1;}},
+    {c:"O(log n)", r:"Excellent", rc:"r-exc", col:"#5fb86b", d:"logarithmic — halve each step",         f:function(n){return Math.max(1,Math.ceil(Math.log2(n)));}},
+    {c:"O(n)",     r:"Good",      rc:"r-good",col:"#9bc846", d:"linear — one pass",                      f:function(n){return n;}},
+    {c:"O(n log n)",r:"Fair",     rc:"r-fair",col:"#e6c34a", d:"linearithmic — good sorts",              f:function(n){return Math.ceil(n*Math.max(1,Math.log2(n)));}},
+    {c:"O(n²)",    r:"Bad",       rc:"r-bad", col:"#e8913d", d:"quadratic — nested loops",               f:function(n){return n*n;}},
+    {c:"O(2ⁿ)",    r:"Horrible",  rc:"r-hor", col:"#e0563d", d:"exponential — doubles per element",             f:function(n){return Math.pow(2,n);}},
+    {c:"O(n!)",    r:"Horrible",  rc:"r-hor", col:"#c73a2f", d:"factorial — every ordering",             f:function(n){return fact(n);}}
+  ];
+  var ATOMS = 1e80;
+  function ladderUpdate(n){
+    n = +n;
+    document.getElementById('calcN').textContent = n;
+    var html = "";
+    classes.forEach(function(cl){
+      var ops = cl.f(n);
+      var opsTxt = (ops===Infinity) ? "beyond counting" : fmtOps(ops);
+      var note = (ops!==Infinity && ops>ATOMS) ? '<em>&gt; atoms in the universe</em>' : '';
+      html += '<div class="lrow" style="--rc:'+cl.col+'">'
+            +   '<div class="c1"><span class="cls">'+cl.c+'</span><span class="rate '+cl.rc+'">'+cl.r+'</span></div>'
+            +   '<div class="desc">'+cl.d+'</div>'
+            +   '<div class="ops">'+opsTxt+'<small>ops</small>'+note+'</div>'
+            + '</div>';
+    });
+    document.getElementById('ladder').innerHTML = html;
+  }
+  var cs = document.getElementById('calcSlider');
+  cs.addEventListener('input', function(){ ladderUpdate(this.value); });
+  ladderUpdate(cs.value);
+})();
+</script>
+</body>
+</html>
